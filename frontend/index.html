@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OOP2 Mapping Demo</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px; }
+        #wrapper { max-width: 1200px; margin: auto; }
+        h1, h3, h4 { color: #333; }
+        
+        .routemarker {
+            filter: hue-rotate(120deg);
+        }
+
+        /* Layout Structure */
+        #central-column { margin-bottom: 20px; }
+        #requests-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+        }
+        .panel { padding: 15px; border: 1px solid #ddd; border-radius: 8px; background-color: white; margin-bottom: 20px; }
+        .request-box {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #fdfdfd;
+            display: flex;
+            flex-direction: column;
+        }
+        .request-box h4 {
+            margin-top: 0;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        /* Elements */
+        #map { height: 500px; width: 100%; border-radius: 8px; }
+        pre { background-color: #eee; border: 1px solid #ddd; padding: 10px; max-height: 250px; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word; border-radius: 4px; }
+        input[type=text], input[type=number], select, textarea { width: 100%; padding: 8px; margin: 6px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background-color: #4CAF50; color: white; padding: 10px 15px; margin: 8px 0; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        button:hover { background-color: #45a049; }
+        #clear_all_btn { background-color: #f44336; width: 100%; }
+        #clear_all_btn:hover { background-color: #da190b; }
+        .input-group { display: flex; gap: 10px; align-items: center; }
+        
+        /* Tables */
+        .table-container { flex-grow: 1; max-height: 350px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+        th { background-color: #f2f2f2; position: sticky; top: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="wrapper">
+        <h1>OOP2 Mapping Demo</h1>
+
+        <div id="central-column">
+            <div id="map"></div>
+            <div class="panel" id="settings-panel">
+                <h3>Settings & Global Actions</h3>
+                <label for="base_url">API Base URL:</label>
+                <input type="text" id="base_url" value="http://oop2-demo.tugraz.at/middleware">
+                <label for="layers">Map Layers:</label>
+                <select id="layers" multiple>
+                    <option value="water" selected>Water</option>
+                    <option value="railway" selected>Railway</option>
+                    <option value="grass" selected>Grass</option>
+                    <option value="residential" selected>Residential</option>
+                    <option value="vineyard" selected>Vineyard</option>
+                    <option value="forest" selected>Forest</option>
+                    <option value="restaurant" selected>Restaurant</option>
+                    <option value="parking" selected>Parking</option>
+                    <option value="road" selected>Road</option>
+                    <option value="secondary" selected>Secondary</option>
+                    <option value="primary" selected>Primary</option>
+                    <option value="trunk" selected>Trunk</option>
+                    <option value="motorway" selected>Motorway</option>
+                </select>
+                <button onclick="rebuild_layer()">Redraw Map</button>
+                <button onclick="clear_all()" id="clear_all_btn">Clear All Data & Layers</button>
+            </div>
+            <div class="panel" id="response-panel">
+                <h3>Response</h3>
+                <p><strong>Status:</strong> <span id="response_status"></span></p>
+                <pre id="response_body"></pre>
+            </div>
+        </div>
+
+        <div id="requests-grid">
+
+            <div class="request-box">
+                <h4>Get by ID</h4>
+                <div>
+                    <label for="amenity_id">Amenity ID:</label>
+                    <input type="text" id="amenity_id" placeholder="Enter Amenity ID">
+                    <button onclick="get_amenity_by_id()">Fetch Amenity</button>
+                </div>
+                <div style="margin-top: 15px;">
+                    <label for="road_id">Road ID:</label>
+                    <input type="text" id="road_id" placeholder="Enter Road ID">
+                    <button onclick="get_road_by_id()">Fetch Road</button>
+                </div>
+            </div>
+
+            <div class="request-box">
+                <h4>Amenities in View</h4>
+                <div class="input-group">
+                    <div><label for="amenity_skip">Skip:</label><input type="number" id="amenity_skip" placeholder="0"></div>
+                    <div><label for="amenity_take">Take:</label><input type="number" id="amenity_take" placeholder="50"></div>
+                </div>
+                <button onclick="get_all_amenities()">Fetch Amenities in View</button>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>ID</th><th>Name</th><th>Type</th></tr></thead>
+                        <tbody id="amenities_table_body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="request-box">
+                <h4>Roads in View</h4>
+                <div class="input-group">
+                    <div><label for="road_skip">Skip:</label><input type="number" id="road_skip" placeholder="0"></div>
+                    <div><label for="road_take">Take:</label><input type="number" id="road_take" placeholder="50"></div>
+                </div>
+                <div>
+                    <input type="checkbox" id="highlight_roads_toggle" checked style="width: auto;">
+                    <label for="highlight_roads_toggle">Highlight fetched roads on map</label>
+                </div>
+                <button onclick="get_all_roads()">Fetch Roads in View</button>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Actions</th></tr></thead>
+                        <tbody id="roads_table_body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="request-box">
+                <h4>Reviews & Ranking</h4>
+                <label for="review_request_type">Request Type:</label>
+                <select id="review_request_type" onchange="update_review_ui()">
+                    <option value="GET_ALL">GET /amenities/{id}/reviews</option>
+                    <option value="POST">POST /amenities/{id}/reviews</option>
+                    <option value="GET_ONE">GET /amenities/{id}/reviews/{reviewId}</option>
+                    <option value="PUT">PUT /amenities/{id}/reviews/{reviewId}</option>
+                    <option value="PATCH">PATCH /amenities/{id}/reviews/{reviewId}</option>
+                    <option value="DELETE_ONE">DELETE /amenities/{id}/reviews/{reviewId}</option>
+                    <option value="DELETE_ALL">DELETE /amenities/{id}/reviews</option>
+                    <option value="GET_RANKING">GET /amenities/ranking</option>
+                </select>
+
+                <div id="review_amenity_id_div" style="display: none;"><label for="review_amenity_id">Amenity ID:</label><input type="text" id="review_amenity_id" placeholder="e.g., 277700351"></div>
+                <div id="review_id_div" style="display: none;"><label for="review_id">Review ID:</label><input type="text" id="review_id" placeholder="1"></div>
+                <div id="review_body_div" style="display: none;"><label for="review_body">Request Body:</label><textarea id="review_body" rows="3">{"userName": "New Reviewer","comment": "Amazing!","stars": 5}</textarea></div>
+                <div id="ranking_params_div" style="display: none;">
+                    <label for="ranking_type">Amenity Type:</label><input type="text" id="ranking_type" value="restaurant">
+                    <label for="ranking_order">Order:</label><select id="ranking_order"><option value="desc" selected>Descending</option><option value="asc">Ascending</option></select>
+                    <p><small>Note: Coordinates are taken from the map center.</small></p>
+                </div>
+                <button onclick="send_review_request()">Send Review Request</button>
+
+                <div id="reviews_results" class="table-container" style="display: none;">
+                    <h5>Reviews for Amenity <span id="reviews_for_amenity_id"></span> (<span id="review_stats"></span>)</h5>
+                    <table>
+                        <thead><tr><th>ID</th><th>User</th><th>Stars</th><th>Comment</th></tr></thead>
+                        <tbody id="reviews_table_body"></tbody>
+                    </table>
+                </div>
+                <div id="ranking_results" class="table-container" style="display: none;">
+                    <h5>Amenity Ranking</h5>
+                    <table>
+                        <thead><tr><th>ID</th><th>Score</th><th>Avg. Stars</th><th>Count</th><th>Distance</th></tr></thead>
+                        <tbody id="ranking_table_body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="request-box">
+                <h4>Calculate Route</h4>
+                <p>First, fetch roads in the "Roads in View" box, then select 'From' and 'To' points from its table.</p>
+                <div>
+                    <p style="margin: 5px 0;"><strong>From:</strong> Node <span id="route_from_id">None</span> on road: <strong id="route_from_name">N/A</strong></p>
+                    <p style="margin: 5px 0;"><strong>To:</strong> Node <span id="route_to_id">None</span> on road: <strong id="route_to_name">N/A</strong></p>
+                </div>
+                <label for="weighting">Weighting:</label>
+                <select id="weighting">
+                    <option value="length" selected>Length</option>
+                    <option value="time">Time</option>
+                </select>
+                <button onclick="calculate_route()">Calculate Route</button>
+                <div id="route_info" style="margin-top: 10px; font-weight: bold;"></div>
+            </div>
+
+            <div class="request-box">
+                <h4>Landuse in View</h4>
+                <p>Calculates the area and share of each landuse type within the current map's bounding box.</p>
+                <button onclick="calculate_landuse()">Calculate Landuse</button>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Area (m²)</th>
+                                <th>Share (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="landuse_table_body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let map = L.map('map').setView([47.07, 15.43], 13);
+        let current_tile_layer = null;
+        let amenity_layer = null;
+        let road_layer = null;
+        let highlighted_amenity = null;
+        let highlighted_road = null;
+        let route_info = { from_id: null, to_id: null, from_marker: null, to_marker: null, path_layer: null };
+
+        // Fetch Helper
+        async function fetch_and_display(url, options) {
+            const statusSpan = document.getElementById('response_status');
+            const bodyPre = document.getElementById('response_body');
+            statusSpan.innerText = 'Loading...';
+            bodyPre.innerText = '';
+            bodyPre.style.backgroundColor = '#eee';
+            bodyPre.style.borderColor = '#ddd';
+            try {
+                const response = await fetch(url, options);
+                statusSpan.innerText = `${response.status} ${response.statusText}`;
+                if (response.status === 200 || response.status === 201) {
+                    bodyPre.style.backgroundColor = '#d4edda';
+                    bodyPre.style.borderColor = '#c3e6cb';
+                } else {
+                    bodyPre.style.backgroundColor = '#f8d7da';
+                    bodyPre.style.borderColor = '#f5c6cb';
+                }
+                const contentType = response.headers.get("content-type");
+                let data;
+                if (response.status === 204 || response.headers.get("content-length") === "0") {
+                    data = `Success with Status ${response.status}: No content in response body.`;
+                } else if (contentType && contentType.includes("application/json")) {
+                    data = await response.json();
+                } else {
+                    data = await response.text();
+                }
+                bodyPre.innerText = (typeof data === 'object') ? JSON.stringify(data, null, 2) : data;
+                return data;
+            } catch (error) {
+                console.error('Fetch Error:', error);
+                statusSpan.innerText = 'Network Error';
+                bodyPre.innerText = 'Could not connect to the API. Check if the backend is running and the Base URL is correct.';
+                bodyPre.style.backgroundColor = '#f8d7da';
+                bodyPre.style.borderColor = '#f5c6cb';
+                throw error;
+            }
+        }
+
+        // Map and Global Actions
+        function rebuild_layer() {
+            const selected_opts = document.getElementById('layers').selectedOptions;
+            const layers = Array.from(selected_opts).map(opt => opt.value);
+            const base_url = document.getElementById('base_url').value;
+            if (current_tile_layer) map.removeLayer(current_tile_layer);
+            const url = `${base_url}/tile/{z}/{x}/{y}.png?layers=${layers.join(',')}`;
+            current_tile_layer = L.tileLayer(url, { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+        }
+
+        function clear_all() {
+            // Clear all layers
+            if (amenity_layer) map.removeLayer(amenity_layer);
+            if (road_layer) map.removeLayer(road_layer);
+            if (highlighted_amenity) map.removeLayer(highlighted_amenity);
+            if (highlighted_road) map.removeLayer(highlighted_road);
+            if (route_info.from_marker) map.removeLayer(route_info.from_marker);
+            if (route_info.to_marker) map.removeLayer(route_info.to_marker);
+            if (route_info.path_layer) map.removeLayer(route_info.path_layer);
+            amenity_layer = road_layer = highlighted_amenity = highlighted_road = null;
+            route_info = { from_id: null, to_id: null, from_marker: null, to_marker: null, path_layer: null };
+            
+            // Clear tables and info text
+            document.getElementById('amenities_table_body').innerHTML = '';
+            document.getElementById('roads_table_body').innerHTML = '';
+            document.getElementById('reviews_table_body').innerHTML = '';
+            document.getElementById('ranking_table_body').innerHTML = '';
+            document.getElementById('landuse_table_body').innerHTML = '';
+            document.getElementById('reviews_results').style.display = 'none';
+            document.getElementById('ranking_results').style.display = 'none';
+            document.getElementById('route_from_id').innerText = 'None';
+            document.getElementById('route_to_id').innerText = 'None';
+            document.getElementById('route_from_name').innerText = 'N/A';
+            document.getElementById('route_to_name').innerText = 'N/A';
+            document.getElementById('route_info').innerHTML = '';
+
+            // Clear response window
+            const bodyPre = document.getElementById('response_body');
+            document.getElementById('response_status').innerText = '';
+            bodyPre.innerText = '';
+            bodyPre.style.backgroundColor = '#eee';
+            bodyPre.style.borderColor = '#ddd';
+        }
+
+    
+        function getBBox() {
+            const bounds = map.getBounds();
+            return new URLSearchParams({
+                'bbox.tl.x': bounds.getWest(), 'bbox.tl.y': bounds.getNorth(),
+                'bbox.br.x': bounds.getEast(), 'bbox.br.y': bounds.getSouth()
+            }).toString();
+        }
+
+        function addPopup(feature, layer) {
+            const props = feature.properties;
+            const content = `<b>Name:</b> ${props.name || 'N/A'}<br><b>Type:</b> ${props.type}<br><b>ID:</b> ${props.id}`;
+            layer.bindPopup(content);
+            layer.on('mouseover', function () { this.openPopup(); });
+            layer.on('mouseout', function () { this.closePopup(); });
+        }
+
+        // Request Functions
+        async function get_amenity_by_id() {
+            const url = `${document.getElementById('base_url').value}/amenities/${document.getElementById('amenity_id').value}`;
+            try {
+                const data = await fetch_and_display(url, { method: 'GET' });
+                if (!data || typeof data !== 'object' || !data.geom) return;
+                if (highlighted_amenity) map.removeLayer(highlighted_amenity);
+                const feature = { type: 'Feature', properties: data, geometry: data.geom };
+                highlighted_amenity = L.geoJSON(feature, { onEachFeature: (f, l) => { addPopup(f, l); l.openPopup(); } }).addTo(map);
+                map.flyTo(L.geoJSON(feature).getBounds().getCenter(), 16);
+            } catch (e) { console.log("Failed to fetch amenity by ID."); }
+        }
+
+        async function get_road_by_id() {
+            const url = `${document.getElementById('base_url').value}/roads/${document.getElementById('road_id').value}`;
+            try {
+                const data = await fetch_and_display(url, { method: 'GET' });
+                if (!data || typeof data !== 'object' || !data.geom) return;
+                if (highlighted_road) map.removeLayer(highlighted_road);
+                const feature = { type: 'Feature', properties: data, geometry: data.geom };
+                highlighted_road = L.geoJSON(feature, { style: { color: 'green', weight: 5, opacity: 0.8 }, onEachFeature: (f, l) => { addPopup(f, l); l.openPopup(); } }).addTo(map);
+                map.flyToBounds(L.geoJSON(feature).getBounds());
+            } catch (e) { console.log("Failed to fetch road by ID."); }
+        }
+
+        async function get_all_amenities() {
+            if (amenity_layer) map.removeLayer(amenity_layer);
+            const skip = document.getElementById('amenity_skip').value || '0';
+            const take = document.getElementById('amenity_take').value || '500';
+            const url = `${document.getElementById('base_url').value}/amenities?${getBBox()}&skip=${skip}&take=${take}`;
+            try {
+                const data = await fetch_and_display(url, { method: 'GET' });
+                if (!data || !data.entries) return;
+                const tableBody = document.getElementById('amenities_table_body');
+                tableBody.innerHTML = '';
+                data.entries.forEach(a => { tableBody.innerHTML += `<tr><td>${a.id}</td><td>${a.name || 'N/A'}</td><td>${a.type}</td></tr>`; });
+                const features = data.entries.map(a => ({ type: 'Feature', properties: a, geometry: a.geom }));
+                amenity_layer = L.geoJSON(features, { onEachFeature: addPopup }).addTo(map);
+            } catch (e) { console.log("Failed to fetch all amenities."); }
+        }
+
+        
+        function update_review_ui() {
+            const requestType = document.getElementById('review_request_type').value;
+            ['review_amenity_id_div', 'review_id_div', 'review_body_div', 'ranking_params_div'].forEach(id => document.getElementById(id).style.display = 'none');
+            if (requestType === 'GET_RANKING') {
+                document.getElementById('ranking_params_div').style.display = 'block';
+            } else {
+                document.getElementById('review_amenity_id_div').style.display = 'block';
+            }
+            if (['GET_ONE', 'PUT', 'PATCH', 'DELETE_ONE'].includes(requestType)) {
+                document.getElementById('review_id_div').style.display = 'block';
+            }
+            if (['POST', 'PUT', 'PATCH'].includes(requestType)) {
+                document.getElementById('review_body_div').style.display = 'block';
+            }
+        }
+
+        async function send_review_request() {
+            const base_url = document.getElementById('base_url').value;
+            const requestType = document.getElementById('review_request_type').value;
+            const amenityId = document.getElementById('review_amenity_id').value;
+            const reviewId = document.getElementById('review_id').value;
+            const requestBody = document.getElementById('review_body').value;
+            let url = '';
+            const options = { headers: { 'Content-Type': 'application/json' } };
+            try {
+                if (['POST', 'PUT', 'PATCH'].includes(requestType)) { options.body = JSON.stringify(JSON.parse(requestBody)); }
+                switch (requestType) {
+                    case 'POST':        options.method = 'POST';   url = `${base_url}/amenities/${amenityId}/reviews`; break;
+                    case 'GET_ALL':     options.method = 'GET';    url = `${base_url}/amenities/${amenityId}/reviews`; break;
+                    case 'GET_ONE':     options.method = 'GET';    url = `${base_url}/amenities/${amenityId}/reviews/${reviewId}`; break;
+                    case 'PATCH':       options.method = 'PATCH';  url = `${base_url}/amenities/${amenityId}/reviews/${reviewId}`; break;
+                    case 'PUT':         options.method = 'PUT';    url = `${base_url}/amenities/${amenityId}/reviews/${reviewId}`; break;
+                    case 'DELETE_ONE':  options.method = 'DELETE'; url = `${base_url}/amenities/${amenityId}/reviews/${reviewId}`; break;
+                    case 'DELETE_ALL':  options.method = 'DELETE'; url = `${base_url}/amenities/${amenityId}/reviews`; break;
+                    case 'GET_RANKING': {
+                        options.method = 'GET';
+                        const params = new URLSearchParams({ type: document.getElementById('ranking_type').value, rankingOrder: document.getElementById('ranking_order').value, x: map.getCenter().lng, y: map.getCenter().lat });
+                        url = `${base_url}/amenities/ranking?${params.toString()}`;
+                        break;
+                    }
+                    default: alert('Invalid request type selected.'); return;
+                }
+                const data = await fetch_and_display(url, options);
+                if (!data || typeof data !== 'object') return;
+                document.getElementById('reviews_results').style.display = 'none';
+                document.getElementById('ranking_results').style.display = 'none';
+                if (requestType === 'GET_ALL' && data.reviews) {
+                    document.getElementById('reviews_results').style.display = 'block';
+                    const tableBody = document.getElementById('reviews_table_body');
+                    tableBody.innerHTML = '';
+                    document.getElementById('reviews_for_amenity_id').innerText = `(ID: ${amenityId})`;
+                    let totalStars = 0;
+                    data.reviews.forEach(r => { totalStars += r.stars; tableBody.innerHTML += `<tr><td>${r.id}</td><td>${r.userName}</td><td>${r.stars}</td><td>${r.comment}</td></tr>`; });
+                    const avgStars = data.reviews.length > 0 ? (totalStars / data.reviews.length).toFixed(2) : 'N/A';
+                    document.getElementById('review_stats').innerText = `Count: ${data.reviews.length}, Avg Stars: ${avgStars}`;
+                }
+                if (requestType === 'GET_RANKING' && data.rankings) {
+                    document.getElementById('ranking_results').style.display = 'block';
+                    const tableBody = document.getElementById('ranking_table_body');
+                    tableBody.innerHTML = '';
+                    data.rankings.forEach(r => { tableBody.innerHTML += `<tr><td>${r.amenityId}</td><td>${r.overallScore.toFixed(4)}</td><td>${r.averageStars.toFixed(2)}</td><td>${r.reviewCount}</td><td>${Math.round(r.distance)}</td></tr>`; });
+                }
+                if (requestType === 'GET_ONE') {
+                    const res = await fetch(`${base_url}/amenities/${amenityId}`);
+                    const amenityData = await res.json();
+                    if (highlighted_amenity) map.removeLayer(highlighted_amenity);
+                    const feature = { type: 'Feature', properties: amenityData, geometry: amenityData.geom };
+                    highlighted_amenity = L.geoJSON(feature, { onEachFeature: (f, l) => l.bindPopup(`<b>${f.properties.name}</b>`).openPopup() }).addTo(map);
+                    map.flyTo(L.geoJSON(feature).getBounds().getCenter(), 16);
+                }
+            } catch (e) {
+                console.log("Review request failed", e);
+                if (e instanceof SyntaxError) alert('Invalid JSON in request body!');
+            }
+        }
+
+        async function get_all_roads() {
+            if (road_layer) map.removeLayer(road_layer);
+            const skip = document.getElementById('road_skip').value || '0';
+            const take = document.getElementById('road_take').value || '1000';
+            const url = `${document.getElementById('base_url').value}/roads?${getBBox()}&skip=${skip}&take=${take}`;
+            try {
+                const data = await fetch_and_display(url, { method: 'GET' });
+                if (!data || !data.entries) return;
+                const tableBody = document.getElementById('roads_table_body');
+                tableBody.innerHTML = '';
+                data.entries.forEach(road => {
+                    const row = tableBody.insertRow();
+                    row.insertCell(0).innerText = road.id;
+                    row.insertCell(1).innerText = road.name || 'N/A';
+                    row.insertCell(2).innerText = road.type;
+                    
+                    const actionsCell = row.insertCell(3);
+                    const fromBtn = document.createElement('button');
+                    fromBtn.innerText = 'From';
+                    fromBtn.onclick = () => set_route_point('from', road);
+                    actionsCell.appendChild(fromBtn);
+
+                    const toBtn = document.createElement('button');
+                    toBtn.innerText = 'To';
+                    toBtn.style.marginLeft = '5px';
+                    toBtn.onclick = () => set_route_point('to', road);
+                    actionsCell.appendChild(toBtn);
+                });
+
+                if (document.getElementById('highlight_roads_toggle').checked) {
+                    const features = data.entries.map(r => ({ type: 'Feature', properties: r, geometry: r.geom }));
+                    road_layer = L.geoJSON(features, { style: { color: 'green', weight: 4 }, onEachFeature: addPopup }).addTo(map);
+                } else {
+                    road_layer = null;
+                }
+            } catch (e) { console.log("Failed to fetch all roads."); }
+        }
+
+        function set_route_point(type, road) {
+            const pointId = road.child_ids[0];
+            const pointCoords = road.geom.coordinates[0].slice().reverse();
+            const roadName = road.name || 'Unnamed Road';
+            
+            if (type === 'from') {
+                route_info.from_id = pointId;
+                document.getElementById('route_from_id').innerText = pointId;
+                document.getElementById('route_from_name').innerText = `"${roadName}"`;
+                if (route_info.from_marker) map.removeLayer(route_info.from_marker);
+                route_info.from_marker = L.marker(pointCoords).addTo(map).bindPopup(`From: Node ${pointId}`).openPopup();
+            } else { // 'to'
+                route_info.to_id = pointId;
+                document.getElementById('route_to_id').innerText = pointId;
+                document.getElementById('route_to_name').innerText = `"${roadName}"`;
+                if (route_info.to_marker) map.removeLayer(route_info.to_marker);
+                
+                route_info.to_marker = L.marker(pointCoords).addTo(map).bindPopup(`To: Node ${pointId}`).openPopup();
+                if(route_info.to_marker._icon) {
+                    route_info.to_marker._icon.classList.add('routemarker');
+                }
+            }
+        }
+
+        async function calculate_route() {
+            if (!route_info.from_id || !route_info.to_id) {
+                alert('Please select both a "From" and a "To" point from the roads table.');
+                return;
+            }
+            const weighting = document.getElementById('weighting').value;
+            const params = new URLSearchParams({ from: route_info.from_id, to: route_info.to_id, weighting: weighting });
+            const url = `${document.getElementById('base_url').value}/route?${params.toString()}`;
+
+            try {
+                const data = await fetch_and_display(url, { method: 'GET' });
+                if (!data || !data.roads) {
+                    document.getElementById('route_info').innerText = 'Route could not be calculated.';
+                    return;
+                }
+
+                if (route_info.path_layer) map.removeLayer(route_info.path_layer);
+                const features = data.roads.map(r => ({ type: 'Feature', properties: r, geometry: r.geom }));
+                route_info.path_layer = L.geoJSON(features, {
+                    style: { color: '#ff0008', weight: 5, opacity: 0.9 }
+                }).addTo(map);
+
+                map.flyToBounds(route_info.path_layer.getBounds());
+                document.getElementById('route_info').innerHTML = `<strong>Route Found!</strong><br>Length: ${data.length.toFixed(2)}m<br>Time: ${data.time.toFixed(2)} min`;
+            } catch (e) {
+                document.getElementById('route_info').innerText = 'An error occurred while calculating the route.';
+                console.log("Failed to calculate route.");
+            }
+        }
+
+        async function calculate_landuse() {
+            const url = `${document.getElementById('base_url').value}/usage?${getBBox()}`;
+            try {
+                const data = await fetch_and_display(url, { method: 'GET' });
+                if (!data || !data.usages) return;
+
+                const tableBody = document.getElementById('landuse_table_body');
+                tableBody.innerHTML = ''; 
+
+                data.usages.forEach(usage => {
+                    const row = tableBody.insertRow();
+                    row.insertCell(0).innerText = usage.type;
+                    row.insertCell(1).innerText = Math.round(usage.area).toLocaleString();
+                    row.insertCell(2).innerText = (usage.share * 100).toFixed(2);
+                });
+            } catch (e) {
+                console.log("Failed to calculate landuse.");
+            }
+        }
+
+        // Initial Page Load
+        rebuild_layer();
+        update_review_ui();
+
+    </script>
+</body>
+</html>

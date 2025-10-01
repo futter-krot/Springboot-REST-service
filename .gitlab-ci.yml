@@ -1,0 +1,17 @@
+stages:
+  - deploy
+
+testrun:
+    stage: deploy
+    script:
+      - echo "Testrun"
+      - createstats
+    artifacts:
+      paths:
+        - report.html
+        - gitstats.html
+    rules:
+      - if: $CI_PIPELINE_SOURCE == "web"
+      - if: $CI_PIPELINE_SOURCE == "api"
+    tags:
+     - oop2

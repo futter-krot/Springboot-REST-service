@@ -4,7 +4,7 @@ The KU consists of 3 *sub-assignments* that build on one another and finally res
 
 You can find all the information on organizational matters here:
 
-[Organizational Matters](organization.pdf)
+[Organizational Matters](organizational.pdf)
 
 ## Assignment Descriptions
 

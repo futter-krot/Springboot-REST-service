@@ -13,7 +13,7 @@
         },
         {
             "type": "java",
-            "name": "Middleweare",
+            "name": "Middleware",
             "request": "launch",
             "mainClass": "at.tugraz.oop2.MapApplication",
             "projectName": "middleware"

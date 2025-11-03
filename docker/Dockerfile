@@ -1,14 +1,19 @@
-FROM ubuntu:24.04
+FROM ubuntu:22.04
+
+# Configure APT to handle proxy and caching issues
+RUN echo 'Acquire::http::Pipeline-Depth "0";' >> /etc/apt/apt.conf.d/99fixbadproxy && \
+    echo 'Acquire::http::No-Cache "true";' >> /etc/apt/apt.conf.d/99fixbadproxy && \
+    echo 'Acquire::BrokenProxy "true";' >> /etc/apt/apt.conf.d/99fixbadproxy
+
+
+
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=UTC
-RUN echo "Acquire::http::Pipeline-Depth 0; \
-Acquire::http::No-Cache true; \
-Acquire::BrokenProxy    true;" > /etc/apt/apt.conf.d/99fixbadproxy
-
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 RUN apt-get update && \
-    apt-get install -y maven openjdk-21-jdk
+    apt-get install -y maven openjdk-17-jdk
+
 WORKDIR /jmap
 RUN mkdir -p /jmap/data
 WORKDIR /jmap/group
@@ -28,5 +33,6 @@ COPY middleware/pom.xml middleware/pom.xml
 RUN mvn clean dependency:go-offline
 COPY . .
 RUN mvn clean install
+
 
 

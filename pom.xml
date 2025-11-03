@@ -10,7 +10,7 @@
     <packaging>pom</packaging>
 
     <properties>
-        <javaVersion>17</javaVersion>
+        <javaVersion>21</javaVersion>
         <protobuf.version>3.17.3</protobuf.version>
         <grpc.version>1.56.1</grpc.version>
         <gt.version>29.1</gt.version>
@@ -25,7 +25,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.1.1</version>
+        <version>3.5.7</version>
     </parent>
 
     <dependencies>
@@ -36,7 +36,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.22</version>
+            <version>1.18.42</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -115,4 +115,4 @@
         </repository>
     </repositories>
 
-</project>
+</project> 

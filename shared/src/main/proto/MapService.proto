@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+option java_package = "at.tugraz.oop2";
+option java_outer_classname = "AmenityServiceProto";
+
+service MapService {
+  rpc GetAmenity (AmenityRequest) returns (AmenityResponse);
+}
+
+message Amenity {
+  int64 id = 1;
+  string name = 2;
+  map<string, string> tags = 3;
+  string geojson = 4;
+  string type = 5;
+}
+
+message AmenityRequest {
+  int64 id = 1;
+}
+
+message AmenityResponse {
+  Amenity amenity = 1;
+}

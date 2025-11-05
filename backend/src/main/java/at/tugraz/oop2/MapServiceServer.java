@@ -1,12 +1,15 @@
 package at.tugraz.oop2;
 import java.io.File;
 import java.util.logging.Logger;
+import java.io.IOException;
 
+import io.grpc.Server;
+import io.grpc.ServerBuilder;
 
 public class MapServiceServer {
     private static final Logger logger = Logger.getLogger(MapServiceServer.class.getName());
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException, InterruptedException {
 
         logger.info("Starting backend...");
 
@@ -33,5 +36,23 @@ public class MapServiceServer {
             port_path = default_path;
         }
         MapLogger.backendStartup(port_backend,port_path);
+
+        MapServiceImpl mapService = new MapServiceImpl(/* pass data service here */);
+
+        logger.info("Building gRPC server on port " + port_backend);
+        Server server = ServerBuilder.forPort(port_backend)
+                .addService(mapService)
+                .build();
+
+        server.start();
+        logger.info("Server online");
+
+        server.awaitTermination();
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            logger.info("Shutting down gRPC server...");
+            server.shutdown();
+            logger.info("Server shut down.");
+        }));
     }
 }

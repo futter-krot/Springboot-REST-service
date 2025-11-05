@@ -1,10 +1,11 @@
 syntax = "proto3";
 
 option java_package = "at.tugraz.oop2";
-option java_outer_classname = "AmenityServiceProto";
+
+option java_multiple_files = true;
 
 service MapService {
-  rpc GetAmenity (AmenityRequest) returns (AmenityResponse);
+  rpc GetAmenity (AmenityRequest) returns (Amenity);
 }
 
 message Amenity {
@@ -17,8 +18,4 @@ message Amenity {
 
 message AmenityRequest {
   int64 id = 1;
-}
-
-message AmenityResponse {
-  Amenity amenity = 1;
 }

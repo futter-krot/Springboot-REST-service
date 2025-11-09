@@ -20,9 +20,11 @@ import org.w3c.dom.NodeList;
 
 public class EventController {
 
+    private const DOM_parser dom_parser;
+
     public void EventController()
     {
-        loadData();
+        dom_parser.loadData();
     }
 
     private List<Amenity> amenities = List.of(

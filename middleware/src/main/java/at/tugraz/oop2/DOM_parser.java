@@ -1,0 +1,189 @@
+package at.tugraz.oop2;
+
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+//import javax.management.relation.Relation;
+
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.File;
+import java.lang.reflect.Array;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import at.tugraz.oop2.MapLogger;
+
+public class DOM_parser
+{
+    private List<cls_node> nodes = new ArrayList<>();
+    private List<Relation> relations = new ArrayList<>();
+    private List<Way> ways = new ArrayList<>();
+    private MapLogger mapLogger = new MapLogger();
+
+    private String default_path = "data/styria_reduced.osm";
+    private String fetched_path = System.getenv().getOrDefault("JMAP_BACKEND_OSMFILE", default_path);
+    private String path = "";
+
+    public DOM_parser()
+    {
+        if(!fetched_path.equals(""))
+        {
+            path = fetched_path;
+        }
+        else
+        {
+            path = default_path;
+        }
+    }
+
+    public List<cls_node> getNodes() {
+        return nodes;
+    }
+
+    public List<Relation> getRelations() {
+        return relations;
+    }
+
+    public List<Way> getWays() {
+        return ways;
+    }
+
+    public void loadData()
+    {
+        nodes.clear();
+        relations.clear();
+        ways.clear();
+
+        try
+        {
+            File file = new File(path);
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            DocumentBuilder db = dbf.newDocumentBuilder();
+            Document document = db.parse(file);
+            document.getDocumentElement().normalize();
+
+            NodeList node_list = document.getElementsByTagName("node");
+            for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
+            {
+                Element new_node_data = (Element)node_list.item(node_counter);
+                Integer id = Integer.parseInt(new_node_data.getAttribute("id"));
+                Double lon = Double.parseDouble(new_node_data.getAttribute("lon"));
+                Double lat = Double.parseDouble(new_node_data.getAttribute("lat"));
+                Map<String,String> tags = extractTagsFromElement(new_node_data);
+                cls_node new_node = new cls_node(id, lon, lat, (HashMap)tags);
+            }
+
+
+            NodeList ways_list = document.getElementsByTagName("way");
+            for(int ways_counter = 0; ways_counter < ways_list.getLength(); ways_counter++)
+            {
+                Element new_way_data = (Element)ways_list.item(ways_counter);
+                Integer id = Integer.parseInt(new_way_data.getAttribute("id"));
+                String type = (new_way_data.getAttribute("id"));
+                Map<String,String> tags = extractTagsFromElement(new_way_data);
+
+                List<Long> node_refs = new ArrayList<>();
+                NodeList nd_list = new_way_data.getElementsByTagName("nd");
+                for(int nd_counter = 0; nd_counter < nd_list.getLength(); nd_counter++)
+                {
+                    Element new_nd_data = (Element)nd_list.item(nd_counter);
+                    long new_reference = Long.parseLong(new_nd_data.getAttribute("ref"));
+                    node_refs.add(new_reference);
+                }
+
+                List<List<Double>> coordinates = new ArrayList<>();
+                for(long reference: node_refs)
+                {
+                    cls_node new_node = new cls_node();
+                    for(int ref_fetcher = 0; ref_fetcher < node_list.getLength(); ref_fetcher++)
+                    {
+                        Element new_nd_data = (Element)node_list.item(ref_fetcher);
+                        if(Integer.parseInt(new_nd_data.getAttribute("id")) == reference)
+                        {
+                            Integer id_in_way = Integer.parseInt(new_nd_data.getAttribute("id"));
+                            Double lon = Double.parseDouble(new_nd_data.getAttribute("lon"));
+                            Double lat = Double.parseDouble(new_nd_data.getAttribute("lat"));
+                            Map<String,String> tags_in_way = extractTagsFromElement(new_nd_data);
+                            new_node = new cls_node(id_in_way, lon, lat, (HashMap)tags_in_way);
+                        }
+                    }
+
+                    List<Double> coord_pair = new ArrayList<>();
+                    coord_pair.add(new_node.getLon());
+                    coord_pair.add(new_node.getLat());
+                    coordinates.add(coord_pair);
+                }
+
+                String geom_type = coordsFormAPolygon(coordinates) ? "Polygon" : "LineString";
+                Geom geometry = new Geom(geom_type, coordinates, new Geom.Crs("name", new Geom.Crs.Properties("EPSG:0")));
+
+                Way new_way = new Way(id, node_refs, tags, geometry, type);
+                ways.add(new_way);
+
+                //To be continued
+            }
+
+            NodeList relations_list = document.getElementsByTagName("relation");
+            for(int relation_counter = 0; relation_counter < relations_list.getLength(); relation_counter++)
+            {
+                Element new_relation_data = (Element)relations_list.item(relation_counter);
+                String type = new_relation_data.getAttribute("type");
+                Map<String,String> tags = extractTagsFromElement(new_relation_data);
+
+                List<Member> members_list = new ArrayList<>();
+                NodeList members_list_data = new_relation_data.getElementsByTagName("member");
+                for(int member_counter = 0; member_counter < members_list_data.getLength(); member_counter++)
+                {
+                    Element new_member_data = (Element)members_list_data.item(member_counter);
+                    String role = (new_member_data.getAttribute("role"));
+                    Integer reference = Integer.parseInt(new_member_data.getAttribute("ref"));
+                    Member new_member = new Member(reference, type, role);
+                    members_list.add(new_member);
+                }
+
+                Relation new_relation = new Relation(type, tags, members_list);
+                relations.add(new_relation);
+            }
+            mapLogger.backendLoadFinished(nodes.size(), ways.size(), relations.size());
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private Map<String, String> extractTagsFromElement(Element element)
+    {
+        Map<String, String> tags = new HashMap<>();
+        NodeList node_list = element.getElementsByTagName("tag");
+        for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
+        {
+            Element new_tag = (Element)node_list.item(node_counter);
+            if(!new_tag.getAttribute("k").isEmpty())
+            {
+                tags.put(new_tag.getAttribute("k"), new_tag.getAttribute("v"));
+            }
+        }
+        return tags;
+    }
+
+    private boolean coordsFormAPolygon(List<List<Double>> coordinates)
+    {
+        if(coordinates.size() <= 2)
+        {
+            return false;
+        }
+
+        List<Double> start_point = coordinates.get(0);
+        List<Double> end_point = coordinates.get(coordinates.size() - 1);
+
+        return (start_point.get(0) == end_point.get(0) &&  start_point.get(1) == end_point.get(1));
+    }
+
+
+}

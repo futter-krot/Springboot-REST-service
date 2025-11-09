@@ -9,12 +9,12 @@ import java.util.Map;
 public class Way {
 
     private Integer id;
-    private List<cls_node> node_refs;
+    private List<Long> node_refs;
     private Map<String, String> tags = new HashMap<>();
     private Geom geometry;
     private String type;
 
-    public Way(int id_, List<cls_node> node_refs_, Map<String, String> tags_, Geom geometry_,  String type_)
+    public Way(int id_, List<Long> node_refs_, Map<String, String> tags_, Geom geometry_,  String type_)
     {
         id = id_;
         node_refs = node_refs_;
@@ -43,7 +43,7 @@ public class Way {
         return type;
     }
 
-    public List<cls_node> getNodeRefs()
+    public List<Long> getNodeRefs()
     {
         return node_refs;
     }

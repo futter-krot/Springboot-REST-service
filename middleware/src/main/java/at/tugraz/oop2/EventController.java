@@ -4,12 +4,26 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import java.util.*;
+
+//DOM Parser
+import java.io.File;
+import java.io.IOException;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+
 @RestController
 
 public class EventController {
+
+    public void EventController()
+    {
+        loadData();
+    }
 
     private List<Amenity> amenities = List.of(
             new Amenity( "Casineum",31625435,15.4379613,47.0699068,"theatre", amenity_tag1),
@@ -290,6 +304,104 @@ public class EventController {
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Did not find requested entity!"));
+    }
+
+    private static String PATH = "data/file.osm";
+    private List<cls_node> nodes = new ArrayList<>();
+    private List<Relation> relations = new ArrayList<>();
+    private List<Way> ways = new ArrayList<>();
+
+    public List<cls_node> getNodes() {
+        return nodes;
+    }
+
+    public List<Relation> getRelations() {
+        return relations;
+    }
+
+    public List<Way> getWays() {
+        return ways;
+    }
+
+    public void loadData()
+    {
+        nodes.clear();
+        relations.clear();
+        ways.clear();
+
+        try
+        {
+            File file = new File(PATH);
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            DocumentBuilder db = dbf.newDocumentBuilder();
+            Document document = db.parse(file);
+            document.getDocumentElement().normalize();
+
+            NodeList node_list = document.getElementsByTagName("node");
+            for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
+            {
+                Element new_node_data = (Element)node_list.item(node_counter);
+                Integer id = Integer.parseInt(new_node_data.getAttribute("id"));
+                Double lon = Double.parseDouble(new_node_data.getAttribute("lon"));
+                Double lat = Double.parseDouble(new_node_data.getAttribute("lat"));
+                Map<String,String> tags = extractTagsFromElement(new_node_data);
+                cls_node new_node = new cls_node(id, lon, lat, (HashMap)tags);
+            }
+
+
+            NodeList ways_list = document.getElementsByTagName("way");
+            for(int ways_counter = 0; ways_counter < ways_list.getLength(); ways_counter++)
+            {
+                Element new_way_data = (Element)ways_list.item(ways_counter);
+                Integer id = Integer.parseInt(new_way_data.getAttribute("id"));
+                String type = (new_way_data.getAttribute("id"));
+                Map<String,String> tags = extractTagsFromElement(new_way_data);
+
+                //To be continued
+            }
+
+            NodeList relations_list = document.getElementsByTagName("relation");
+            for(int relation_counter = 0; relation_counter < relations_list.getLength(); relation_counter++)
+            {
+                Element new_relation_data = (Element)relations_list.item(relation_counter);
+                String type = new_relation_data.getAttribute("type");
+                Map<String,String> tags = extractTagsFromElement(new_relation_data);
+
+                List<Member> members_list = new ArrayList<>();
+                NodeList members_list_data = new_relation_data.getElementsByTagName("member");
+                for(int member_counter = 0; member_counter < members_list_data.getLength(); member_counter++)
+                {
+                    Element new_member_data = (Element)members_list_data.item(member_counter);
+                    String role = (new_member_data.getAttribute("role"));
+                    Integer reference = Integer.parseInt(new_member_data.getAttribute("ref"));
+                    Member new_member = new Member(reference, type, role);
+                    members_list.add(new_member);
+                }
+
+                Relation new_relation = new Relation(type, tags, members_list);
+                relations.add(new_relation);
+            }
+
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private Map<String, String> extractTagsFromElement(Element element)
+    {
+        Map<String, String> tags = new HashMap<>();
+        NodeList node_list = element.getElementsByTagName("tag");
+        for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
+        {
+            Element new_tag = (Element)node_list.item(node_counter);
+            if(!new_tag.getAttribute("k").isEmpty())
+            {
+                tags.put(new_tag.getAttribute("k"), new_tag.getAttribute("v"));
+            }
+        }
+        return tags;
     }
 }
 

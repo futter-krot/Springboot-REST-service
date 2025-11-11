@@ -11,6 +11,7 @@ public class MapServiceServer {
 
     public static void main(String[] args) throws IOException, InterruptedException {
 
+
         logger.info("Starting backend...");
 
         String port_string = System.getenv().getOrDefault("JMAP_BACKEND_PORT", "8020");
@@ -37,7 +38,9 @@ public class MapServiceServer {
         }
         MapLogger.backendStartup(port_backend,port_path);
 
-        MapServiceImpl mapService = new MapServiceImpl(/* pass data service here */);
+        DOM_data_storage dom_data_storage = new DOM_data_storage();
+
+        MapServiceImpl mapService = new MapServiceImpl(dom_data_storage);
 
         logger.info("Building gRPC server on port " + port_backend);
         Server server = ServerBuilder.forPort(port_backend)

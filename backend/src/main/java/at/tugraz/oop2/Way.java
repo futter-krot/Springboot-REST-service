@@ -8,13 +8,13 @@ import java.util.Map;
 
 public class Way {
 
-    private Integer id;
+    private Long id;
     private List<Long> node_refs;
     private Map<String, String> tags = new HashMap<>();
     private Geom geometry;
     private String type;
 
-    public Way(int id_, List<Long> node_refs_, Map<String, String> tags_, Geom geometry_,  String type_)
+    public Way(Long id_, List<Long> node_refs_, Map<String, String> tags_, Geom geometry_,  String type_)
     {
         id = id_;
         node_refs = node_refs_;
@@ -23,7 +23,7 @@ public class Way {
         type = type_;
     }
 
-    public Integer getId()
+    public Long getId()
     {
         return id;
     }

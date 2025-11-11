@@ -71,7 +71,7 @@ public class DOM_parser
             for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
             {
                 Element new_node_data = (Element)node_list.item(node_counter);
-                Integer id = Integer.parseInt(new_node_data.getAttribute("id"));
+                Long id = Long.parseLong(new_node_data.getAttribute("id"));
                 Double lon = Double.parseDouble(new_node_data.getAttribute("lon"));
                 Double lat = Double.parseDouble(new_node_data.getAttribute("lat"));
                 Map<String,String> tags = extractTagsFromElement(new_node_data);
@@ -83,7 +83,7 @@ public class DOM_parser
             for(int ways_counter = 0; ways_counter < ways_list.getLength(); ways_counter++)
             {
                 Element new_way_data = (Element)ways_list.item(ways_counter);
-                Integer id = Integer.parseInt(new_way_data.getAttribute("id"));
+                Long id = Long.parseLong(new_way_data.getAttribute("id"));
                 String type = (new_way_data.getAttribute("id"));
                 Map<String,String> tags = extractTagsFromElement(new_way_data);
 
@@ -105,7 +105,7 @@ public class DOM_parser
                         Element new_nd_data = (Element)node_list.item(ref_fetcher);
                         if(Integer.parseInt(new_nd_data.getAttribute("id")) == reference)
                         {
-                            Integer id_in_way = Integer.parseInt(new_nd_data.getAttribute("id"));
+                            Long id_in_way = Long.parseLong(new_nd_data.getAttribute("id"));
                             Double lon = Double.parseDouble(new_nd_data.getAttribute("lon"));
                             Double lat = Double.parseDouble(new_nd_data.getAttribute("lat"));
                             Map<String,String> tags_in_way = extractTagsFromElement(new_nd_data);

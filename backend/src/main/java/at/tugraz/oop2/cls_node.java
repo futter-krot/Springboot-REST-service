@@ -8,9 +8,9 @@ public class cls_node
     private Double lon;
     private Double lat;
     private Map<String, String> tags = new HashMap<>();
-    private Integer id;
+    private Long id;
 
-    public cls_node(Integer id_, Double lon_, Double lat_, Map<String, String> tags_)
+    public cls_node(Long id_, Double lon_, Double lat_, Map<String, String> tags_)
     {
         id = id_;
         lon = lon_;
@@ -23,7 +23,7 @@ public class cls_node
 
     }
 
-    public Integer getID()
+    public Long getID()
     {
         return id;
     }

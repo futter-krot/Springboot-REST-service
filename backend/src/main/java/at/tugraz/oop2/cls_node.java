@@ -1,5 +1,7 @@
 package at.tugraz.oop2;
 
+import org.geotools.geometry.jts.JTS;
+
 import java.util.Map;
 import java.util.HashMap;
 

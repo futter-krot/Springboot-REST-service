@@ -1,5 +1,8 @@
 package at.tugraz.oop2;
 
+import org.apache.commons.lang3.ObjectUtils;
+import org.geotools.geometry.jts.JTS;
+import org.locationtech.jts.geom.*;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -121,11 +124,9 @@ public class DOM_parser
 
                 String geom_type = coordsFormAPolygon(coordinates) ? "Polygon" : "LineString";
                 Geom geometry = new Geom(geom_type, coordinates, new Geom.Crs("name", new Geom.Crs.Properties("EPSG:0")));
-
-                Way new_way = new Way(id, node_refs, tags, geometry, type);
+                Geometry geometry_jts = geomToJTS(geometry);
+                Way new_way = new Way(id, node_refs, tags, geometry, type, geometry_jts);
                 ways.add(new_way);
-
-                //To be continued
             }
 
             NodeList relations_list = document.getElementsByTagName("relation");
@@ -185,5 +186,62 @@ public class DOM_parser
         return (start_point.get(0) == end_point.get(0) &&  start_point.get(1) == end_point.get(1));
     }
 
+    private Geometry geomToJTS(Geom geom)
+    {
+        if(geom == null)
+        {
+            return null;
+        }
 
+        Integer number_in_name = Integer.parseInt(geom.getCrs().getProperties().getName().split(",")[1]);
+        String geom_type = geom.getType();
+
+        List<List<Double>> unfinished_coordinates = geom.getCoordinates();
+        Coordinate[] usable_coordinates = geomCoorinatesToJTSCoordinates(unfinished_coordinates);
+
+        GeometryFactory factory = new GeometryFactory(new PrecisionModel(), number_in_name);
+
+        switch (geom_type) {
+            case "point":
+                Point p = factory.createPoint();
+                if(usable_coordinates.length > 0)
+                {
+                    p = factory.createPoint(usable_coordinates[0]);
+                }
+                return p;
+            case "LineString":
+                LineString ls = factory.createLineString();
+                if(usable_coordinates.length > 1)
+                {
+                    ls = factory.createLineString(usable_coordinates);
+                }
+                return ls;
+
+                case "Polygon":
+                    Polygon poly = factory.createPolygon();
+                    if(usable_coordinates.length > 2 && coordsFormAPolygon(unfinished_coordinates))
+                    {
+                        LinearRing lr = factory.createLinearRing(usable_coordinates);
+                        poly = factory.createPolygon(lr, null);
+                    }
+                    return poly;
+            default:
+                return null;
+        }
+    }
+
+    private Coordinate[] geomCoorinatesToJTSCoordinates(List<List<Double>> geom_coordinates)
+    {
+        List<Coordinate> real_coordinates = new ArrayList<>();
+        for(List<Double> coordinate : geom_coordinates)
+        {
+            if(coordinate.size() < 2) continue;
+            Double x = coordinate.get(0);
+            Double y = coordinate.get(1);
+            if(x == null || y == null) continue;
+            real_coordinates.add(new Coordinate(x, y));
+        }
+
+        return real_coordinates.toArray(new Coordinate[0]);
+    }
 }

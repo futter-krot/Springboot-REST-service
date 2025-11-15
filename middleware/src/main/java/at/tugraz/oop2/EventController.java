@@ -27,11 +27,12 @@ public class EventController {
     }*/
 
     private List<Amenity> amenities = List.of(
-            new Amenity( "Casineum",31625435,15.4379613,47.0699068,"theatre", amenity_tag1),
-            new Amenity( "Burgring Garage",21261052, 15.4452594, 47.0708341,"parking_entrance",amenity_tag2),
-            new Amenity( "Polizeiinspektion Schmiedgasse", 26899640,15.4393231, 47.0686148,"police", amenity_tag3),
-            new Amenity( "", 289888353,15.4429001, 47.0686097,"post_box",amenity_tag4),
-            new Amenity("", 290161198, 15.4487617,47.071778,"telephone", amenity_tag5));
+//            new Amenity( "Casineum",31625435,15.4379613,47.0699068,"theatre", amenity_tag1),
+//            new Amenity( "Burgring Garage",21261052, 15.4452594, 47.0708341,"parking_entrance",amenity_tag2),
+//            new Amenity( "Polizeiinspektion Schmiedgasse", 26899640,15.4393231, 47.0686148,"police", amenity_tag3),
+//            new Amenity( "", 289888353,15.4429001, 47.0686097,"post_box",amenity_tag4),
+//            new Amenity("", 290161198, 15.4487617,47.071778,"telephone", amenity_tag5));
+    );
 
 
     public static final Map<String, String> amenity_tag1 = new LinkedHashMap<>();
@@ -267,11 +268,11 @@ public class EventController {
     }
 
     private List<Road> roads = List.of(
-            new Road(3997985, "Harrachgasse", List.of(List.of(15.4452531, 47.0758469),List.of(15.4453456,47.0758901)),"residential",road_dummy1, List.of(332085686L, 2921786347L)),
-            new Road(3997987, "Halbärthgasse", List.of(List.of(15.4501904, 47.0761661),List.of(15.449979,47.0763601)),"residential",road_dummy2, List.of(20929609L,1392830660L)),
-            new Road(4014537, "Alberstraße", List.of(List.of(15.4514959, 47.0700555),List.of(15.4524184, 47.0697512), List.of(15.4524811, 47.0697243)),"residential",road_dummy3,  List.of(1253038341L, 9607338715L, 21271819L)),
-            new Road(4014547, "Bürgergasse", List.of(List.of(15.4429019, 47.0699889),List.of(15.4427947,47.0701495)),"pedestrian",road_dummy4, List.of( 21298455L, 449291553L)),
-            new Road(4399899, "Rittergasse", List.of(List.of(15.4464399, 47.0754936),List.of(15.445841, 47.0753454), List.of(15.4458303, 47.0753427), List.of(15.4457195, 47.0753152)),"cycleway",road_dummy5, List.of( 26899084L, 3871899917L, 3871899916L, 20929488L))
+//            new Road(3997985, "Harrachgasse", List.of(List.of(15.4452531, 47.0758469),List.of(15.4453456,47.0758901)),"residential",road_dummy1, List.of(332085686L, 2921786347L)),
+//            new Road(3997987, "Halbärthgasse", List.of(List.of(15.4501904, 47.0761661),List.of(15.449979,47.0763601)),"residential",road_dummy2, List.of(20929609L,1392830660L)),
+//            new Road(4014537, "Alberstraße", List.of(List.of(15.4514959, 47.0700555),List.of(15.4524184, 47.0697512), List.of(15.4524811, 47.0697243)),"residential",road_dummy3,  List.of(1253038341L, 9607338715L, 21271819L)),
+//            new Road(4014547, "Bürgergasse", List.of(List.of(15.4429019, 47.0699889),List.of(15.4427947,47.0701495)),"pedestrian",road_dummy4, List.of( 21298455L, 449291553L)),
+//            new Road(4399899, "Rittergasse", List.of(List.of(15.4464399, 47.0754936),List.of(15.445841, 47.0753454), List.of(15.4458303, 47.0753427), List.of(15.4457195, 47.0753152)),"cycleway",road_dummy5, List.of( 26899084L, 3871899917L, 3871899916L, 20929488L))
     );
 
 

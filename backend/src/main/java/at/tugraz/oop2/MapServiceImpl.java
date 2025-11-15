@@ -27,10 +27,10 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
 //        Amenity response = Amenity.newBuilder()
 //                .setId(located_amenity.getID())
-//                .setName(located_amenity.getName())
-//                .setType(located_amenity.getType())
-//                .setGeojson(geoJsonString) // need only the Geometry getter for this!
-//                .putAllTags(foundAmenity.getTags())
+//                .setName(located_amenity.get)
+//                .setType(located_amenity.())
+//                .setGeojson() // need only the Geometry getter for this!
+//                .putAllTags(located_amenity.getTags())
 //                .build();
 
 

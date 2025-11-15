@@ -74,11 +74,11 @@ public class DOM_parser
             for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
             {
                 Element new_node_data = (Element)node_list.item(node_counter);
-                Long id = Long.parseLong(new_node_data.getAttribute("id"));
-                Double lon = Double.parseDouble(new_node_data.getAttribute("lon"));
-                Double lat = Double.parseDouble(new_node_data.getAttribute("lat"));
-                Map<String,String> tags = extractTagsFromElement(new_node_data);
-                cls_node new_node = new cls_node(id, lon, lat, (HashMap)tags);
+                Long node_id = Long.parseLong(new_node_data.getAttribute("id"));
+                Double node_lon = Double.parseDouble(new_node_data.getAttribute("lon"));
+                Double node_lat = Double.parseDouble(new_node_data.getAttribute("lat"));
+                Map<String,String> node_tags = extractTagsFromElement(new_node_data);
+                cls_node new_node = new cls_node(node_id, node_lon, node_lat, (HashMap)node_tags);
             }
 
 
@@ -86,46 +86,46 @@ public class DOM_parser
             for(int ways_counter = 0; ways_counter < ways_list.getLength(); ways_counter++)
             {
                 Element new_way_data = (Element)ways_list.item(ways_counter);
-                Long id = Long.parseLong(new_way_data.getAttribute("id"));
-                String type = (new_way_data.getAttribute("id"));
-                Map<String,String> tags = extractTagsFromElement(new_way_data);
+                Long way_id = Long.parseLong(new_way_data.getAttribute("id"));
+                String way_type = (new_way_data.getAttribute("id"));
+                Map<String,String> way_tags = extractTagsFromElement(new_way_data);
 
-                List<Long> node_refs = new ArrayList<>();
-                NodeList nd_list = new_way_data.getElementsByTagName("nd");
-                for(int nd_counter = 0; nd_counter < nd_list.getLength(); nd_counter++)
+                List<Long> way_node_refs = new ArrayList<>();
+                NodeList way_nd_list = new_way_data.getElementsByTagName("nd");
+                for(int way_nd_counter = 0; way_nd_counter < way_nd_list.getLength(); way_nd_counter++)
                 {
-                    Element new_nd_data = (Element)nd_list.item(nd_counter);
+                    Element new_nd_data = (Element)way_nd_list.item(way_nd_counter);
                     long new_reference = Long.parseLong(new_nd_data.getAttribute("ref"));
-                    node_refs.add(new_reference);
+                    way_node_refs.add(new_reference);
                 }
 
                 List<List<Double>> coordinates = new ArrayList<>();
-                for(long reference: node_refs)
+                for(long reference: way_node_refs)
                 {
-                    cls_node new_node = new cls_node();
-                    for(int ref_fetcher = 0; ref_fetcher < node_list.getLength(); ref_fetcher++)
+                    cls_node new_node_for_way_coords = new cls_node();
+                    for(int way_ref_fetcher = 0; way_ref_fetcher < node_list.getLength(); way_ref_fetcher++)
                     {
-                        Element new_nd_data = (Element)node_list.item(ref_fetcher);
+                        Element new_nd_data = (Element)node_list.item(way_ref_fetcher);
                         if(Integer.parseInt(new_nd_data.getAttribute("id")) == reference)
                         {
-                            Long id_in_way = Long.parseLong(new_nd_data.getAttribute("id"));
-                            Double lon = Double.parseDouble(new_nd_data.getAttribute("lon"));
-                            Double lat = Double.parseDouble(new_nd_data.getAttribute("lat"));
+                            Long id_in_way_node = Long.parseLong(new_nd_data.getAttribute("id"));
+                            Double lon_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lon"));
+                            Double lat_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lat"));
                             Map<String,String> tags_in_way = extractTagsFromElement(new_nd_data);
-                            new_node = new cls_node(id_in_way, lon, lat, (HashMap)tags_in_way);
+                            new_node_for_way_coords = new cls_node(id_in_way_node, lon_in_way_node, lat_in_way_node, (HashMap)tags_in_way);
                         }
                     }
 
                     List<Double> coord_pair = new ArrayList<>();
-                    coord_pair.add(new_node.getLon());
-                    coord_pair.add(new_node.getLat());
+                    coord_pair.add(new_node_for_way_coords.getLon());
+                    coord_pair.add(new_node_for_way_coords.getLat());
                     coordinates.add(coord_pair);
                 }
 
                 String geom_type = coordsFormAPolygon(coordinates) ? "Polygon" : "LineString";
-                Geom geometry = new Geom(geom_type, coordinates, new Geom.Crs("name", new Geom.Crs.Properties("EPSG:0")));
-                Geometry geometry_jts = geomToJTS(geometry);
-                Way new_way = new Way(id, node_refs, tags, geometry, type, geometry_jts);
+                Geom way_geometry = new Geom(geom_type, coordinates, new Geom.Crs("name", new Geom.Crs.Properties("EPSG:0")));
+                Geometry way_geometry_jts = geomToJTS(way_geometry);
+                Way new_way = new Way(way_id, way_node_refs, way_tags, way_geometry, way_type, way_geometry_jts);
                 ways.add(new_way);
             }
 
@@ -133,21 +133,21 @@ public class DOM_parser
             for(int relation_counter = 0; relation_counter < relations_list.getLength(); relation_counter++)
             {
                 Element new_relation_data = (Element)relations_list.item(relation_counter);
-                String type = new_relation_data.getAttribute("type");
-                Map<String,String> tags = extractTagsFromElement(new_relation_data);
+                String relation_type = new_relation_data.getAttribute("type");
+                Map<String,String> relation_tags = extractTagsFromElement(new_relation_data);
 
-                List<Member> members_list = new ArrayList<>();
+                List<Member> relation_members_list = new ArrayList<>();
                 NodeList members_list_data = new_relation_data.getElementsByTagName("member");
-                for(int member_counter = 0; member_counter < members_list_data.getLength(); member_counter++)
+                for(int relation_member_counter = 0; relation_member_counter < members_list_data.getLength(); relation_member_counter++)
                 {
-                    Element new_member_data = (Element)members_list_data.item(member_counter);
-                    String role = (new_member_data.getAttribute("role"));
-                    Integer reference = Integer.parseInt(new_member_data.getAttribute("ref"));
-                    Member new_member = new Member(reference, type, role);
-                    members_list.add(new_member);
+                    Element new_member_data = (Element)members_list_data.item(relation_member_counter);
+                    String relation_member_role = (new_member_data.getAttribute("role"));
+                    Integer relation_member_reference = Integer.parseInt(new_member_data.getAttribute("ref"));
+                    Member new_relation_member = new Member(relation_member_reference, relation_type, relation_member_role);
+                    relation_members_list.add(new_relation_member);
                 }
 
-                Relation new_relation = new Relation(type, tags, members_list);
+                Relation new_relation = new Relation(relation_type, relation_tags, relation_members_list);
                 relations.add(new_relation);
             }
             mapLogger.backendLoadFinished(nodes.size(), ways.size(), relations.size());

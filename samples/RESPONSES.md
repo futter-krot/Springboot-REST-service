@@ -351,6 +351,540 @@
 }
 ```
 
+## Sample Requests and Responses for Reviews
+
+### POST
+`POST http://localhost:8010/amenities/309560419/reviews`
+
+request body:
+```json
+{
+"userName": "Jane Doe",
+"comment": "Great neapolitan pizza! Service was a bit slow, but the food made up for it.",
+"stars": 4
+}
+```
+
+response:
+```json
+{
+"id": 1,
+"userName": "Jane Doe",
+"comment": "Great neapolitan pizza! Service was a bit slow, but the food made up for it.",
+"stars": 4,
+"date": "2025-09-28"
+}
+```
+
+### GET single review
+`POST http://localhost:8010/amenities/3037799597/reviews`
+
+request body:
+```json
+{
+"userName": "Eva Schneider",
+"comment": "Charming place with a great view. Service could be faster.",
+"stars": 3
+}
+```
+response:
+```json
+{
+"id": 1,
+"userName": "Eva Schneider",
+"comment": "Charming place with a great view. Service could be faster.",
+"stars": 3,
+"date": "2025-09-28"
+}
+```
+
+`GET http://localhost:8010/amenities/3037799597/reviews/1`
+
+response:
+```json
+{
+"id": 1,
+"userName": "Eva Schneider",
+"comment": "Charming place with a great view. Service could be faster.",
+"stars": 3,
+"date": "2025-09-28"
+}
+```
+
+### GET review collection
+`POST http://localhost:8010/amenities/5118489224/reviews`
+
+request body:
+```json
+{
+"userName": "Julia Meier",
+"comment": "Fantastic burgers, juicy and well-seasoned!",
+"stars": 5
+}
+```
+
+response:
+```json
+{
+"id": 1,
+"userName": "Julia Meier",
+"comment": "Fantastic burgers, juicy and well-seasoned!",
+"stars": 5,
+"date": "2025-09-28"
+}
+```
+
+`POST http://localhost:8010/amenities/5118489224/reviews`
+
+request body:
+```json
+{
+"userName": "Nina Fischer",
+"comment": "The fries were crispy, but the place was a bit noisy.",
+"stars": 3
+}
+```
+
+response:
+```json
+{
+"id": 2,
+"userName": "Nina Fischer",
+"comment": "The fries were crispy, but the place was a bit noisy.",
+"stars": 3,
+"date": "2025-09-28"
+}
+```
+
+`POST http://localhost:8010/amenities/5118489224/reviews`
+
+request body:
+```json
+{
+"userName": "Mia Weber",
+"comment": "Great value for money. Staff was friendly and quick.",
+"stars": 4
+}
+```
+
+response:
+```json
+{
+"id": 3,
+"userName": "Mia Weber",
+"comment": "Great value for money. Staff was friendly and quick.",
+"stars": 4,
+"date": "2025-09-28"
+}
+```
+
+`GET http://localhost:8010/amenities/5118489224/reviews`
+
+response:
+```json
+{
+  "reviews": [
+    {
+      "id": 1,
+      "userName": "Julia Meier",
+      "comment": "Fantastic burgers, juicy and well-seasoned!",
+      "stars": 5,
+      "date": "2025-09-29"
+    },
+    {
+      "id": 2,
+      "userName": "Nina Fischer",
+      "comment": "The fries were crispy, but the place was a bit noisy.",
+      "stars": 3,
+      "date": "2025-09-29"
+    },
+    {
+      "id": 3,
+      "userName": "Mia Weber",
+      "comment": "Great value for money. Staff was friendly and quick.",
+      "stars": 4,
+      "date": "2025-09-29"
+    }
+  ]
+}
+```
+
+### PATCH
+`POST http://localhost:8010/amenities/9983618241/reviews`
+
+request body:
+```json
+{
+"userName": "Maria Musterfrau",
+"comment": "Great neapolitan pizza! Service was a bit slow, but the food made up for it.",
+"stars": 4
+}
+```
+response:
+```json
+{
+"id": 1,
+"userName": "Maria Musterfrau",
+"comment": "Great neapolitan pizza! Service was a bit slow, but the food made up for it.",
+"stars": 4,
+"date": "2025-09-28"
+}
+```
+
+`PATCH http://localhost:8010/amenities/9983618241/reviews/1`
+
+request body:
+```json
+{
+"comment": "Short update: The pizza was still great, but the service improved significantly on my second visit!",
+"stars": 5
+}
+```
+response:
+```json
+{
+"id": 1,
+"userName": "Maria Musterfrau",
+"comment": "Short update: The pizza was still great, but the service improved significantly on my second visit!",
+"stars": 5,
+"date": "2025-09-28"
+}
+```
+
+### PUT
+
+`POST http://localhost:8010/amenities/861376630/reviews`
+
+request body:
+```json
+{
+"userName": "Anna Beispiel",
+"comment": "My favourite ice cream place in town. Always a delight!",
+"stars": 4
+}
+```
+
+response:
+```json
+{
+"id": 1,
+"userName": "Anna Beispiel",
+"comment": "My favourite ice cream place in town. Always a delight!",
+"stars": 4,
+"date": "2025-09-28"
+}
+```
+`PUT http://localhost:8010/amenities/861376630/reviews/1`
+
+request body:
+```json
+{
+"userName": "Anna Sample",
+"comment": "My favourite ice cream place in town. Always a delight! Tried the new mango flavor, and it was fantastic.",
+"stars": 5
+}
+```
+response:
+```json
+{
+"id": 1,
+"userName": "Anna Sample",
+"comment": "My favourite ice cream place in town. Always a delight! Tried the new mango flavor, and it was fantastic.",
+"stars": 5,
+"date": "2025-09-28"
+}
+```
+### DELETE single review
+
+`POST http://localhost:8010/amenities/3532900151/reviews`
+
+request body:
+```json
+{
+"userName": "Clara Schmidt",
+"comment": "Lovely atmosphere and friendly staff. The burger was amazing!",
+"stars": 5
+}
+```
+response:
+```json
+{
+"id": 1,
+"userName": "Clara Schmidt",
+"comment": "Lovely atmosphere and friendly staff. The burger was amazing!",
+"stars": 5,
+"date": "2025-09-28"
+}
+```
+`DELETE http://localhost:8010/amenities/3532900151/reviews/1`
+
+response:
+```json
+{}
+```
+
+### DELETE all reviews
+
+`POST http://localhost:8010/amenities/7961811298/reviews`
+
+request body:
+```json
+{
+"userName": "Laura Müller",
+"comment": "The coffee was rich and smooth. Definitely recommend!",
+"stars": 4
+}
+```
+response:
+```json
+{
+"id": 1,
+"userName": "Laura Müller",
+"comment": "The coffee was rich and smooth. Definitely recommend!",
+"stars": 4,
+"date": "2025-09-28"
+}
+```
+`POST http://localhost:8010/amenities/7961811298/reviews`
+
+request body:
+```json
+{
+"userName": "Sophie Bauer",
+"comment": "Cute little café. Loved the cheesecake.",
+"stars": 5
+}
+```
+response:
+```json
+{
+"id": 2,
+"userName": "Sophie Bauer",
+"comment": "Cute little café. Loved the cheesecake.",
+"stars": 5,
+"date": "2025-09-28"
+}
+```
+
+`DELETE http://localhost:8010/amenities/7961811298/reviews`
+
+response:
+```json
+{}
+```
+
+
+
+### GET ranking
+`POST http://localhost:8010/amenities/4197978683/reviews`
+
+request body:
+```json
+{
+"userName": "Lea Fischer",
+"comment": "Absolutely the best kebab in town! Perfectly grilled meat and fresh veggies.",
+"stars": 5
+}
+```
+response:
+```json
+{
+"id": 1,
+"userName": "Lea Fischer",
+"comment": "Absolutely the best kebab in town! Perfectly grilled meat and fresh veggies.",
+"stars": 5,
+"date": "2025-09-29"
+}
+```
+
+`POST http://localhost:8010/amenities/4197978683/reviews`
+
+request body:
+```json
+{
+"userName": "Sophie Weber",
+"comment": "Really tasty kebab. Bread was soft and sauce was great. Would come again.",
+"stars": 4
+}
+```
+
+response:
+```json
+{
+"id": 2,
+"userName": "Sophie Weber",
+"comment": "Really tasty kebab. Bread was soft and sauce was great. Would come again.",
+"stars": 4,
+"date": "2025-09-29"
+}
+```
+
+`POST http://localhost:8010/amenities/4197978683/reviews`
+
+request body:
+```json
+{
+"userName": "Clara Schmidt",
+"comment": "Kebab was okay. Nothing special, meat was slightly dry, but still edible.",
+"stars": 4
+}
+```
+
+response:
+```json
+{
+"id": 3,
+"userName": "Clara Schmidt",
+"comment": "Kebab was okay. Nothing special, meat was slightly dry, but still edible.",
+"stars": 4,
+"date": "2025-09-29"
+}
+```
+
+
+`POST http://localhost:8010/amenities/266479021/reviews`
+
+request body:
+```json
+{
+"userName": "Mia Bauer",
+"comment": "Not very impressed. Meat tasted a bit old, and vegetables were soggy.",
+"stars": 2
+}
+```
+
+response:
+```json
+{
+"id": 1,
+"userName": "Mia Bauer",
+"comment": "Not very impressed. Meat tasted a bit old, and vegetables were soggy.",
+"stars": 2,
+"date": "2025-09-29"
+}
+```
+
+`POST http://localhost:8010/amenities/266479021/reviews`
+
+request:
+```json
+{
+"userName": "Hannah Richter",
+"comment": "Disappointing experience. Meat was overcooked and sauce lacked flavor.",
+"stars": 2
+}
+```
+
+response:
+```json
+{
+"id": 2,
+"userName": "Hannah Richter",
+"comment": "Disappointing experience. Meat was overcooked and sauce lacked flavor.",
+"stars": 2,
+"date": "2025-09-29"
+}
+```
+
+`POST http://localhost:8010/amenities/266479021/reviews`
+
+request body:
+```json
+{
+"userName": "Sarah Klein",
+"comment": "Kebab was fine, but nothing special. The bread was a bit chewy.",
+"stars": 3
+}
+```
+
+response:
+```json
+{
+"id": 3,
+"userName": "Sarah Klein",
+"comment": "Kebab was fine, but nothing special. The bread was a bit chewy.",
+"stars": 3,
+"date": "2025-09-29"
+}
+```
+
+`POST http://localhost:8010/amenities/266479021/reviews`
+
+request body:
+```json
+{
+"userName": "Emma Müller",
+"comment": "Terrible kebab experience. Meat was cold, sauce tasted strange, and service was rude.",
+"stars": 1
+}
+```
+
+response:
+```json
+{
+"id": 1,
+"userName": "Emma Müller",
+"comment": "Terrible kebab experience. Meat was cold, sauce tasted strange, and service was rude.",
+"stars": 1,
+"date": "2025-09-29"
+}
+```
+
+`POST http://localhost:8010/amenities/266479021/reviews`
+
+request body:
+```json
+{
+"userName": "Lena Hoffmann",
+"comment": "Absolutely delicious kebab! Juicy meat, fresh vegetables, and the sauce is perfect.",
+"stars": 5
+}
+```
+
+response:
+```json
+{
+"id": 2,
+"userName": "Lena Hoffmann",
+"comment": "Absolutely delicious kebab! Juicy meat, fresh vegetables, and the sauce is perfect.",
+"stars": 5,
+"date": "2025-09-29"
+}
+```
+
+`http://localhost:8010/amenities/ranking?type=fast_food&rankingOrder=desc&x=15.4592892&y=47.0587632`
+
+response:
+```json
+
+{
+  "rankings": [
+    {
+      "overallScore": 0.8699419335076726,
+      "averageStars": 4.3333335,
+      "reviewCount": 3,
+      "distance": 892.7618427441028,
+      "amenityId": 4197978683
+    },
+    {
+      "overallScore": 0.6142801429614471,
+      "averageStars": 3.0,
+      "reviewCount": 2,
+      "distance": 2381.323802570193,
+      "amenityId": 3047975633
+    },
+    {
+      "overallScore": 0.5103479153500664,
+      "averageStars": 2.3333333,
+      "reviewCount": 3,
+      "distance": 1532.3602717010988,
+      "amenityId": 266479021
+    }
+  ]
+}
+```
+
+
 
 ## Errors
 

@@ -123,9 +123,9 @@ public class DOM_parser
                 }
 
                 String geom_type = coordsFormAPolygon(coordinates) ? "Polygon" : "LineString";
-                Geom way_geometry = new Geom(geom_type, coordinates, new Geom.Crs("name", new Geom.Crs.Properties("EPSG:0")));
-                Geometry way_geometry_jts = geomToJTS(way_geometry);
-                Way new_way = new Way(way_id, way_node_refs, way_tags, way_geometry, way_type, way_geometry_jts);
+                //Geom way_geometry = new Geom(geom_type, coordinates, new Geom.Crs("name", new Geom.Crs.Properties("EPSG:0")));
+                Geometry way_geometry_jts = geomToJTS(geom_type, coordinates, 0);
+                Way new_way = new Way(way_id, way_node_refs, way_tags, way_geometry_jts, way_type);
                 ways.add(new_way);
             }
 
@@ -186,17 +186,14 @@ public class DOM_parser
         return (start_point.get(0) == end_point.get(0) &&  start_point.get(1) == end_point.get(1));
     }
 
-    private Geometry geomToJTS(Geom geom)
+    private Geometry geomToJTS(String type_, List<List<Double>> coords_, Integer number_in_name_)
     {
-        if(geom == null)
-        {
-            return null;
-        }
 
-        Integer number_in_name = Integer.parseInt(geom.getCrs().getProperties().getName().split(",")[1]);
-        String geom_type = geom.getType();
+        //Integer number_in_name = Integer.parseInt(geom.getCrs().getProperties().getName().split(",")[1]);
+        Integer number_in_name = number_in_name_;
+        String geom_type = type_;
 
-        List<List<Double>> unfinished_coordinates = geom.getCoordinates();
+        List<List<Double>> unfinished_coordinates = coords_;
         Coordinate[] usable_coordinates = geomCoorinatesToJTSCoordinates(unfinished_coordinates);
 
         GeometryFactory factory = new GeometryFactory(new PrecisionModel(), number_in_name);

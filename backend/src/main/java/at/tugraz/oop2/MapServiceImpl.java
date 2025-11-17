@@ -15,10 +15,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
     @Override
     public void getAmenity(AmenityRequest request, StreamObserver<Amenity> responseObserver) {
-        // This is where you would call the real data logic.
-        // For now, we'll just return a simple response.
 
         cls_node located_amenity = dom_data_storage.getAmenityById(request.getId());
+//        Geometry geometry = located_amenity
 
         if (located_amenity == null) {
             responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
@@ -27,7 +26,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
 //        Amenity response = Amenity.newBuilder()
 //                .setId(located_amenity.getID())
-//                .setName(located_amenity.get)
+//                .setName(located_amenity.getTags().get())
 //                .setType(located_amenity.())
 //                .setGeojson() // need only the Geometry getter for this!
 //                .putAllTags(located_amenity.getTags())
@@ -41,6 +40,30 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
         Amenity response = Amenity.newBuilder()
                 .setId(request.getId())
                 .setName("Example Amenity from Server")
+                .setType("labubu")
+                .setGeojson("labubu")
+                .putAllTags(Collections.emptyMap())
+                .build();
+
+        responseObserver.onNext(response);
+        responseObserver.onCompleted();
+    }
+
+    @Override
+    public void getRoad(RoadRequest request, StreamObserver<Road> responseObserver) {
+
+        Way located_road = dom_data_storage.getRoadById(request.getId());
+
+        if (located_road == null) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            return;
+        }
+
+        System.out.println("Received request for ID: " + request.getId());
+
+        Road response = Road.newBuilder()
+                .setId(request.getId())
+                .setName("Example Road from Server")
                 .setType("labubu")
                 .setGeojson("labubu")
                 .putAllTags(Collections.emptyMap())

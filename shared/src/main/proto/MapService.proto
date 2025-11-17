@@ -5,7 +5,13 @@ option java_package = "at.tugraz.oop2";
 option java_multiple_files = true;
 
 service MapService {
+  // singles
   rpc GetAmenity (AmenityRequest) returns (Amenity);
+  rpc GetRoad (RoadRequest) returns (Road);
+
+  // multiples (no streaming)
+  rpc GetAmenities (GetAmenitiesRequest) returns (GetAmenitiesResponse);
+  rpc GetRoads (GetRoadsRequest) returns (GetRoadsResponse);
 }
 
 message Amenity {
@@ -19,3 +25,66 @@ message Amenity {
 message AmenityRequest {
   int64 id = 1;
 }
+
+message Road {
+  int64 id = 1;
+  string name = 2;
+  map<string, string> tags = 3;
+  string geojson = 4;
+  string type = 5;
+}
+
+message RoadRequest {
+  int64 id = 1;
+}
+
+message BoundingBox {
+  double tl_x = 1;
+  double tl_y = 2;
+  double br_x = 3;
+  double br_y = 4;
+}
+
+message RadiusPoint {
+  double point_x = 1;
+  double point_y = 2;
+  double point_z = 3;
+}
+
+message GetAmenitiesRequest {
+  string amenity_type = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+
+  oneof spatial_filter {
+    BoundingBox bbox = 4;
+    RadiusPoint point = 5;
+  }
+}
+
+message GetAmenitiesResponse {
+  repeated Amenity amenities = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+  int64 total_results = 4;
+}
+
+message GetRoadsRequest {
+  string road_type = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+
+  BoundingBox bbox = 4;
+}
+
+message GetRoadsResponse {
+  repeated Road roads = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+  int64 total_results = 4;
+}
+

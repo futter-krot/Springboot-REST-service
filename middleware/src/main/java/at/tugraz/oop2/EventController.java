@@ -20,6 +20,14 @@ import org.w3c.dom.NodeList;
 
 public class EventController {
 
+    // GRPC CONNECTION, UNCOMMENT THIS ONCE YOU START IMPLEMENTING
+
+//    public EventController(MapServiceGrpc.MapServiceBlockingStub grpcClient) {
+//        this.grpcClient = grpcClient;
+//    }
+//
+//    private final MapServiceGrpc.MapServiceBlockingStub grpcClient;
+
     //private const DOM_parser dom_parser;
 
     /*public void EventController(){

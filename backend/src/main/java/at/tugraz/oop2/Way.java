@@ -10,18 +10,20 @@ import java.util.Map;
 
 public class Way {
 
-    private Long id;
-    private List<Long> node_refs;
+    private Geometry geometry;
     private Map<String, String> tags = new HashMap<>();
-    //private Geom geometry;
+    private long id;
+    private String name;
     private String type;
+    private List<Long> node_refs_;
+
 
     private Geometry geometry_JTS;
 
     public Way(Long id_, List<Long> node_refs_, Map<String, String> tags_, Geometry geometry_,  String type_)
     {
         id = id_;
-        node_refs = node_refs_;
+        //node_refs = node_refs_;
         tags = tags_;
         geometry_JTS = geometry_;
         type = type_;
@@ -41,11 +43,6 @@ public class Way {
     public String getType()
     {
         return type;
-    }
-
-    public List<Long> getNodeRefs()
-    {
-        return node_refs;
     }
 
     public Geometry getJTS()

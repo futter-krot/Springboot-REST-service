@@ -69,6 +69,7 @@ public class DOM_parser
             DocumentBuilder db = dbf.newDocumentBuilder();
             Document document = db.parse(file);
             document.getDocumentElement().normalize();
+            GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
 
             NodeList node_list = document.getElementsByTagName("node");
             for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
@@ -77,8 +78,14 @@ public class DOM_parser
                 Long node_id = Long.parseLong(new_node_data.getAttribute("id"));
                 Double node_lon = Double.parseDouble(new_node_data.getAttribute("lon"));
                 Double node_lat = Double.parseDouble(new_node_data.getAttribute("lat"));
+                Point node_point = gf.createPoint(new Coordinate(node_lon, node_lat));
+
                 Map<String,String> node_tags = extractTagsFromElement(new_node_data);
-                cls_node new_node = new cls_node(node_id, node_lon, node_lat, (HashMap)node_tags);
+                String node_type = new_node_data.getAttribute("type");
+                String node_name = new_node_data.getAttribute("name");
+                //cls_node new_node = new cls_node(node_id, node_lon, node_lat, (HashMap)node_tags);
+                //neues Format: cls_node(long id_, Geometry geometry_, Map<String, String> tags_, String name_, String type_)
+                cls_node new_node = new cls_node(node_id, node_point, (HashMap)node_tags, node_name, node_type);
             }
 
 
@@ -112,13 +119,18 @@ public class DOM_parser
                             Double lon_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lon"));
                             Double lat_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lat"));
                             Map<String,String> tags_in_way = extractTagsFromElement(new_nd_data);
-                            new_node_for_way_coords = new cls_node(id_in_way_node, lon_in_way_node, lat_in_way_node, (HashMap)tags_in_way);
+
+                            Point way_point = gf.createPoint(new Coordinate(lon_in_way_node, lat_in_way_node));
+
+                            String way_node_type = new_nd_data.getAttribute("type");
+                            String way_node_name = new_nd_data.getAttribute("name");
+                            new_node_for_way_coords = new cls_node(id_in_way_node, way_point, (HashMap)tags_in_way,  way_node_name, way_node_type);
                         }
                     }
 
                     List<Double> coord_pair = new ArrayList<>();
-                    coord_pair.add(new_node_for_way_coords.getLon());
-                    coord_pair.add(new_node_for_way_coords.getLat());
+                    coord_pair.add(new_node_for_way_coords.getGeometry().getCoordinate().x);
+                    coord_pair.add(new_node_for_way_coords.getGeometry().getCoordinate().y);
                     coordinates.add(coord_pair);
                 }
 

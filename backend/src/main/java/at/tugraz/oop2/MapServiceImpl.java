@@ -17,15 +17,14 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getAmenity(AmenityRequest request, StreamObserver<Amenity> responseObserver) {
 
-<<<<<<< HEAD
+
         //OsmElement located_amenity = dom_data_storage.getAmenityById(request.getId());
 //        Geometry geometry = located_amenity
-        RoadData located_amenity = dom_data_storage.getAmenityById(request.getId());
-=======
         AmenityData located_amenity = dom_data_storage.getAmenityById(request.getId());
+
+        //AmenityData located_amenity = dom_data_storage.getAmenityById(request.getId());
         Geometry geometry = located_amenity.getGeometry();
         String geojson = GeoJsonConverter.geometryToString(geometry);
->>>>>>> 25fdc5658f54376aeb0cdaa65064070a1602df54
 
         if (located_amenity == null) {
             responseObserver.onError(Status.NOT_FOUND.asRuntimeException());

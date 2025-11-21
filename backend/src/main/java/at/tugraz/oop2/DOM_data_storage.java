@@ -15,7 +15,7 @@ public class DOM_data_storage {
     private final DOM_parser dom_parser = new DOM_parser();
 
     private Map<Long, RoadData> idRoadData = new HashMap<>();
-    private Map<Long, RoadData> idAmenityData = new HashMap<>();
+    private Map<Long, AmenityData> idAmenityData = new HashMap<>();
 
     public DOM_data_storage()
     {
@@ -43,7 +43,7 @@ public class DOM_data_storage {
     {
         for (cls_node node : nodes) {
             OsmElement OSMElement = new OsmElement(
-                    node.getID(),
+                    node.getId(),
                     node.getTags().get("name"),
                     node.getGeometry(),
                     node.getTags(),
@@ -109,27 +109,24 @@ public class DOM_data_storage {
         return roads;
     }
 
-    public cls_node getAmenityById(Long id)
+    public RoadData getAmenityById(Long id)
     {
-        cls_node amenity = new cls_node();
-        for (cls_node node : nodes) {
-            if(node.getTags().containsKey("amenity") && node.getID() == id)
-            {
-                amenity = node;
+        for (Map.Entry<Long, RoadData> entry : idRoadData.entrySet()) {
+            if (entry.getKey().equals(id)) {
+                return entry.getValue();
             }
         }
-        return amenity;
+        return null;
     }
 
-    public Way getRoadById(Long id)
+    public RoadData getRoadById(Long id)
     {
-        Way road = ways.get(0); //WE NEED TO CHANGE THIS!!!!
-        for (Way way : ways) {
-            if(way.getTags().containsKey("amenity") && way.getId() == id)
-            {
-                road = way;
+        for (Map.Entry<Long, RoadData> entry : idRoadData.entrySet()) {
+            if (entry.getKey().equals(id)) {
+                return entry.getValue();
             }
         }
-        return road;
+        return null;
     }
 }
+

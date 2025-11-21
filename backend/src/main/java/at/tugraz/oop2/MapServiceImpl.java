@@ -16,7 +16,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getAmenity(AmenityRequest request, StreamObserver<Amenity> responseObserver) {
 
-        cls_node located_amenity = dom_data_storage.getAmenityById(request.getId());
+        OsmElement located_amenity = dom_data_storage.getAmenityById(request.getId());
 //        Geometry geometry = located_amenity
 
         if (located_amenity == null) {

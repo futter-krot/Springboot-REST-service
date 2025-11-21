@@ -1,5 +1,6 @@
 package at.tugraz.oop2;
 
+import lombok.Getter;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.util.ArrayList;
@@ -9,16 +10,19 @@ import java.util.Map;
 
 public class DOM_data_storage {
     //private static String PATH = "data/file.osm";
+    @Getter
     private List<cls_node> nodes = new ArrayList<>();
+    @Getter
     private List<Relation> relations = new ArrayList<>();
+    @Getter
     private List<Way> ways = new ArrayList<>();
-    private final DOM_parser dom_parser = new DOM_parser();
 
-    private Map<Long, RoadData> idRoadData = new HashMap<>();
-    private Map<Long, AmenityData> idAmenityData = new HashMap<>();
+    private final Map<Long, RoadData> idRoadData = new HashMap<>();
+    private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
 
     public DOM_data_storage()
     {
+        DOM_parser dom_parser = new DOM_parser();
         dom_parser.loadData();
         nodes = dom_parser.getNodes();
         relations = dom_parser.getRelations();
@@ -73,45 +77,19 @@ public class DOM_data_storage {
         }
     }
 
-    public List<cls_node> getNodes() {
-        return nodes;
-    }
-
-    public List<Relation> getRelations() {
-        return relations;
-    }
-
-    public List<Way> getWays() {
-        return ways;
-    }
-
-    public List<cls_node> getAmenity()
+    public AmenityData[] getAmenities()
     {
-        List<cls_node> amenities = new ArrayList<>();
-        for (cls_node node : nodes) {
-            if(node.getTags().containsKey("amenity"))
-            {
-                amenities.add(node);
-            }
-        }
-        return amenities;
+        return idAmenityData.values().toArray(new AmenityData[0]);
     }
 
-    public List<Way> getRoad()
+    public RoadData[] getRoads()
     {
-        List<Way> roads = new ArrayList<>();
-        for (Way way : ways) {
-            if(way.getTags().containsKey("amenity"))
-            {
-                roads.add(way);
-            }
-        }
-        return roads;
+        return idRoadData.values().toArray(new RoadData[0]);
     }
 
-    public RoadData getAmenityById(Long id)
+    public AmenityData getAmenityById(Long id)
     {
-        for (Map.Entry<Long, RoadData> entry : idRoadData.entrySet()) {
+        for (Map.Entry<Long, AmenityData> entry : idAmenityData.entrySet()) {
             if (entry.getKey().equals(id)) {
                 return entry.getValue();
             }

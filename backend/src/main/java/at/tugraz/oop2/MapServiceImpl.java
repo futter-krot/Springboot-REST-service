@@ -2,6 +2,7 @@ package at.tugraz.oop2;
 
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
+import org.locationtech.jts.geom.Geometry;
 
 import java.util.Collections;
 
@@ -16,34 +17,25 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getAmenity(AmenityRequest request, StreamObserver<Amenity> responseObserver) {
 
-        OsmElement located_amenity = dom_data_storage.getAmenityById(request.getId());
-//        Geometry geometry = located_amenity
+        AmenityData located_amenity = dom_data_storage.getAmenityById(request.getId());
+        Geometry geometry = located_amenity.getGeometry();
+        String geojson = GeoJsonConverter.geometryToString(geometry);
 
         if (located_amenity == null) {
             responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
             return;
         }
 
-//        Amenity response = Amenity.newBuilder()
-//                .setId(located_amenity.getID())
-//                .setName(located_amenity.getTags().get())
-//                .setType(located_amenity.())
-//                .setGeojson() // need only the Geometry getter for this!
-//                .putAllTags(located_amenity.getTags())
-//                .build();
+        Amenity response = Amenity.newBuilder()
+                .setId(located_amenity.getId())
+                .setName(located_amenity.getName())
+                .setType(located_amenity.getAmenityType())
+                .setGeojson(geojson) // need only the Geometry getter for this!
+                .putAllTags(located_amenity.getTags())
+                .build();
 
 
         System.out.println("Received request for ID: " + request.getId());
-
-
-
-        Amenity response = Amenity.newBuilder()
-                .setId(request.getId())
-                .setName("Example Amenity from Server")
-                .setType("labubu")
-                .setGeojson("labubu")
-                .putAllTags(Collections.emptyMap())
-                .build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
@@ -52,21 +44,24 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getRoad(RoadRequest request, StreamObserver<Road> responseObserver) {
 
-        Way located_road = dom_data_storage.getRoadById(request.getId());
+        RoadData located_road = dom_data_storage.getRoadById(request.getId());
 
         if (located_road == null) {
             responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
             return;
         }
 
+        Geometry geometry = located_road.getGeometry();
+        String geojson = GeoJsonConverter.geometryToString(geometry);
+
         System.out.println("Received request for ID: " + request.getId());
 
         Road response = Road.newBuilder()
-                .setId(request.getId())
-                .setName("Example Road from Server")
-                .setType("labubu")
-                .setGeojson("labubu")
-                .putAllTags(Collections.emptyMap())
+                .setId(located_road.getId())
+                .setName(located_road.getName())
+                .setType(located_road.getHighwayType())
+                .setGeojson(geojson)
+                .putAllTags(located_road.getTags())
                 .build();
 
         responseObserver.onNext(response);

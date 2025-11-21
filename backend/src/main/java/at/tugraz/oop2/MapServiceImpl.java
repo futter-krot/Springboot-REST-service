@@ -16,8 +16,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getAmenity(AmenityRequest request, StreamObserver<Amenity> responseObserver) {
 
-        OsmElement located_amenity = dom_data_storage.getAmenityById(request.getId());
+        //OsmElement located_amenity = dom_data_storage.getAmenityById(request.getId());
 //        Geometry geometry = located_amenity
+        RoadData located_amenity = dom_data_storage.getAmenityById(request.getId());
 
         if (located_amenity == null) {
             responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
@@ -52,7 +53,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getRoad(RoadRequest request, StreamObserver<Road> responseObserver) {
 
-        Way located_road = dom_data_storage.getRoadById(request.getId());
+        RoadData located_road = dom_data_storage.getRoadById(request.getId());
 
         if (located_road == null) {
             responseObserver.onError(Status.NOT_FOUND.asRuntimeException());

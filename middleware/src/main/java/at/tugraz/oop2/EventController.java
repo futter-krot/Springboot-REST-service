@@ -16,8 +16,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+/*
 @RestController
-
 public class EventController {
 
     // GRPC CONNECTION, UNCOMMENT THIS ONCE YOU START IMPLEMENTING
@@ -30,9 +30,6 @@ public class EventController {
 
     //private const DOM_parser dom_parser;
 
-    /*public void EventController(){
-        dom_parser.loadData();
-    }*/
 
     private List<Amenity> amenities = List.of(
 //            new Amenity( "Casineum",31625435,15.4379613,47.0699068,"theatre", amenity_tag1),
@@ -91,10 +88,8 @@ public class EventController {
         amenity_tag5.put("created_by", "Potlatch 0.10f");
     }
 
-    /**
-     * check if the coordinates are valid
-     *
-     */
+
+    //check if the coordinates are valid
 
     public void checkPoints(Double tlx, Double tly, Double brx, Double bry) {
 
@@ -109,9 +104,8 @@ public class EventController {
 
     }
 
-    /**
-     * checks if the coordinates of the object are in the bounding box
-     */
+    //checks if the coordinates of the object are in the bounding box
+
     public <T> void checkIfCoordInBox(Double tlx, Double tly, Double brx, Double bry, List<T> entries)
     {
         if(tlx != null && tly != null && brx != null && bry != null && entries != null ) {
@@ -149,9 +143,9 @@ public class EventController {
         }
     }
 
-    /**
-     *checks if the coordinates for amenity are within given radius
-     */
+
+     //*checks if the coordinates for amenity are within given radius
+
     public void checkWithinRadius(Double px, Double py, Double pd,  List<Amenity> amenities)
     {
         for (int i = 0; i < amenities.size(); i++) {
@@ -315,25 +309,8 @@ public class EventController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Did not find requested entity!"));
     }
-
-    /*private static String PATH = "data/file.osm";
-    private List<cls_node> nodes = new ArrayList<>();
-    private List<Relation> relations = new ArrayList<>();
-    private List<Way> ways = new ArrayList<>();
-
-    public List<cls_node> getNodes() {
-        return nodes;
-    }
-
-    public List<Relation> getRelations() {
-        return relations;
-    }
-
-    public List<Way> getWays() {
-        return ways;
-    }*/
 }
-
+*/
 
 
 

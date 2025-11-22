@@ -39,6 +39,8 @@ public class MapServiceServer {
         MapLogger.backendStartup(port_backend,port_path);
 
         DOM_data_storage dom_data_storage = new DOM_data_storage();
+        //DOM_parser dom_parser = new DOM_parser();
+        //dom_parser.loadData();
 
         MapServiceImpl mapService = new MapServiceImpl(dom_data_storage);
 
@@ -48,7 +50,8 @@ public class MapServiceServer {
                 .build();
 
         server.start();
-        logger.info("Server online");
+        //logger.info("Server online");
+        MapLogger.backendStartup(port_backend,port_path);
 
         server.awaitTermination();
 

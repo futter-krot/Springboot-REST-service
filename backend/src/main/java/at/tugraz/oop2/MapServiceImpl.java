@@ -1,5 +1,4 @@
 package at.tugraz.oop2;
-import at.tugraz.oop2.
 
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
@@ -19,14 +18,13 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     public void getAmenity(AmenityRequest request, StreamObserver<Amenity> responseObserver) {
 
         AmenityData located_amenity = dom_data_storage.getAmenityById(request.getId());
+        Geometry geometry = located_amenity.getGeometry();
+        String geojson = GeoJsonConverter.geometryToString(geometry);
 
         if (located_amenity == null) {
             responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
             return;
         }
-
-        Geometry geometry = located_amenity.getGeometry();
-        String geojson = GeoJsonConverter.geometryToString(geometry);
 
         Amenity response = Amenity.newBuilder()
                 .setId(located_amenity.getId())

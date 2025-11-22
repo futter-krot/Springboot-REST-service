@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 
 public class DOM_data_storage {
     //private static String PATH = "data/file.osm";
@@ -16,6 +17,7 @@ public class DOM_data_storage {
     private List<Relation> relations = new ArrayList<>();
     @Getter
     private List<Way> ways = new ArrayList<>();
+
 
     private final Map<Long, RoadData> idRoadData = new HashMap<>();
     private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
@@ -99,6 +101,7 @@ public class DOM_data_storage {
 
     public RoadData getRoadById(Long id)
     {
+        MapLogger.backendLogAmenityRequest((int)(Object)id);
         for (Map.Entry<Long, RoadData> entry : idRoadData.entrySet()) {
             if (entry.getKey().equals(id)) {
                 return entry.getValue();

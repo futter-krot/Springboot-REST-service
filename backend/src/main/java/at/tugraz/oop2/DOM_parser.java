@@ -58,6 +58,8 @@ public class DOM_parser
 
     public void loadData()
     {
+        mapLogger.backendLoadFinished(nodes.size(), ways.size(), relations.size());
+        
         nodes.clear();
         relations.clear();
         ways.clear();

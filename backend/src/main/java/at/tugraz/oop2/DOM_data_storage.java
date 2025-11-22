@@ -81,16 +81,19 @@ public class DOM_data_storage {
 
     public AmenityData[] getAmenities()
     {
+        MapLogger.backendLogAmenitiesRequest();
         return idAmenityData.values().toArray(new AmenityData[0]);
     }
 
     public RoadData[] getRoads()
     {
+        MapLogger.backendLogRoadsRequest();
         return idRoadData.values().toArray(new RoadData[0]);
     }
 
     public AmenityData getAmenityById(Long id)
     {
+        MapLogger.backendLogAmenityRequest((int)(Object)id);
         for (Map.Entry<Long, AmenityData> entry : idAmenityData.entrySet()) {
             if (entry.getKey().equals(id)) {
                 return entry.getValue();
@@ -101,7 +104,7 @@ public class DOM_data_storage {
 
     public RoadData getRoadById(Long id)
     {
-        MapLogger.backendLogAmenityRequest((int)(Object)id);
+        MapLogger.backendLogRoadRequest((int)(Object)id);
         for (Map.Entry<Long, RoadData> entry : idRoadData.entrySet()) {
             if (entry.getKey().equals(id)) {
                 return entry.getValue();

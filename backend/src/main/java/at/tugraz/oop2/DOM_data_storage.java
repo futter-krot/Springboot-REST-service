@@ -81,13 +81,13 @@ public class DOM_data_storage {
 
     public AmenityData[] getAmenities()
     {
-        MapLogger.backendLogAmenitiesRequest();
+        //MapLogger.backendLogAmenitiesRequest();
         return idAmenityData.values().toArray(new AmenityData[0]);
     }
 
     public RoadData[] getRoads()
     {
-        MapLogger.backendLogRoadsRequest();
+        //MapLogger.backendLogRoadsRequest();
         return idRoadData.values().toArray(new RoadData[0]);
     }
 

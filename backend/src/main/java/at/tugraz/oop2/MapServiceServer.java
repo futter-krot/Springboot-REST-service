@@ -50,7 +50,7 @@ public class MapServiceServer {
                 .build();
 
         server.start();
-        //logger.info("Server online");
+        logger.info("Server online");
         MapLogger.backendStartup(port_backend,port_path);
 
         server.awaitTermination();

@@ -2,6 +2,12 @@ package at.tugraz.oop2;
 
 import lombok.Getter;
 import org.apache.commons.lang3.ObjectUtils;
+import org.geotools.referencing.CRS;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.referencing.operation.MathTransform;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -10,6 +16,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
+
+import org.geotools.geometry.jts.JTS;
+import org.geotools.referencing.CRS;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.referencing.operation.MathTransform;
+import org.opengis.referencing.operation.TransformException;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.Polygon;
+import org.locationtech.jts.geom.PrecisionModel;
+
 
 public class DOM_data_storage {
     //private static String PATH = "data/file.osm";
@@ -24,8 +40,25 @@ public class DOM_data_storage {
     private final Map<Long, RoadData> idRoadData = new HashMap<>();
     private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
 
+    private static final CoordinateReferenceSystem SOURCE_CRS;
+    private static final CoordinateReferenceSystem TARGET_CRS;
+    private static final MathTransform TRANSFORM_TO_LOCAL;
+
+    static {
+        try {
+            SOURCE_CRS = CRS.decode("EPSG:4326", true);
+            TARGET_CRS = CRS.decode("EPSG:31256");
+            TRANSFORM_TO_LOCAL = CRS.findMathTransform(SOURCE_CRS, TARGET_CRS, true);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to initialize CRS transform", e);
+        }
+    }
+
     public DOM_data_storage()
     {
+        idAmenityData.clear();
+        idRoadData.clear();
+
         DOM_parser dom_parser = new DOM_parser();
         dom_parser.loadData();
         nodes = dom_parser.getNodes();
@@ -41,11 +74,11 @@ public class DOM_data_storage {
         if (uniformElement.getTags().containsKey("amenity")) {
             idAmenityData.put(uniformElement.getId(), uniformElement);
         }
-
         if (uniformElement.getTags().containsKey("highway")) {
             idRoadData.put(uniformElement.getId(), uniformElement);
         }
     }
+
 
     public void  processNodes(List<cls_node> nodes)
     {
@@ -91,39 +124,96 @@ public class DOM_data_storage {
     {
         MapLogger.backendLogAmenitiesRequest();
 
-        if(bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null)
+        boolean has_box_parameters   = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
+        boolean has_point_parameters = (pointx   != null || pointy   != null || pointd   != null);
+        boolean is_box_valid   = (bboxtlx != null && bboxtly != null && bboxbrx != null && bboxbry != null);
+        boolean is_point_valid = (pointx  != null && pointy  != null && pointd  != null);
+
+        if(has_box_parameters || has_point_parameters)
         {
-            if (!valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
+            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+        }
+
+        if(has_box_parameters && !is_box_valid)
+        {
+            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+        }
+
+        if(has_point_parameters && !is_point_valid)
+        {
+            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+        }
+
+        if(is_box_valid && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
+        {
+            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+        }
+
+        if(is_point_valid)
+        {
+            if(pointx < -180 || pointx > 180)
             {
                 throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
             }
-
-            boolean is_box_complete = (bboxbrx != null && bboxbry != null && bboxtlx != null && bboxtly != null);
-            boolean is_point_complete = (pointx != null && pointy != null && pointd != null);
-
-            if (is_box_complete == is_point_complete)
+            if(pointy < -90 || pointy > 90)
             {
                 throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
             }
-
-            if(is_point_complete)
+            if(pointd <= 0)
             {
-                if(pointx < -180 || pointx > 180)
-                {
-                    throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
-                }
-                if(pointy < -90 || pointy > 90)
-                {
-                    throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
-                }
-                if(pointd <= 0)
-                {
-                    throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
-                }
+                throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
             }
         }
 
-        return idAmenityData.values().toArray(new AmenityData[0]);
+
+        Geometry bboxLocal  = null;
+        Geometry pointLocal = null;
+
+        if (is_box_valid) {
+            bboxLocal = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
+        }
+        if (is_point_valid) {
+            pointLocal = pointToLocal(pointx, pointy);
+        }
+
+        List<AmenityData> filtered = new ArrayList<>();
+
+        for (AmenityData amenity : idAmenityData.values())
+        {
+            Geometry geom = amenity.getGeometry();
+            if (geom == null) continue;
+
+            Geometry localGeom = toLocal(geom);
+            if (localGeom == null) continue;
+
+            boolean keep = true;
+
+            if (is_box_valid)
+            {
+                keep = localGeom.intersects(bboxLocal);
+            }
+            else if (is_point_valid)
+            {
+                keep = (localGeom.distance(pointLocal) <= pointd);
+            }
+
+            if (keep)
+            {
+                filtered.add(amenity);
+            }
+        }
+
+        int from = (skip == null || skip < 0) ? 0 : skip;
+        int to   = (take == null || take <= 0) ? filtered.size() : Math.min(filtered.size(), from + take);
+
+        if (from >= filtered.size())
+        {
+            return new AmenityData[0];
+        }
+
+        List<AmenityData> final_amenity_data_list = filtered.subList(from, to);
+
+        return final_amenity_data_list.toArray(new AmenityData[0]);
     }
 
     public RoadData[] getRoads(Double bboxtlx, Double bboxtly,
@@ -224,6 +314,49 @@ public class DOM_data_storage {
         }
 
         return true;
+    }
+
+    private Geometry toLocal(Geometry geometry)
+    {
+        if (geometry == null)
+        {
+            return null;
+        }
+
+
+        try
+        {
+            return JTS.transform(geometry, TRANSFORM_TO_LOCAL);
+        }
+        catch (TransformException e)
+        {
+            throw new RuntimeException("Error transforming geometry", e);
+        }
+    }
+
+    private Geometry bboxToLocalPolygon(double bboxtlx, double bboxtly,
+                                        double bboxbrx, double bboxbry)
+    {
+
+        Coordinate[] coords = new Coordinate[]
+        {
+            new Coordinate(bboxtlx, bboxtly),
+            new Coordinate(bboxbrx, bboxtly),
+            new Coordinate(bboxbrx, bboxbry),
+            new Coordinate(bboxtlx, bboxbry),
+            new Coordinate(bboxtlx, bboxtly)
+        };
+
+        GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
+        Polygon new_bbox = gf.createPolygon(coords);
+
+        return toLocal(new_bbox);
+    }
+
+    private Geometry pointToLocal(double lon, double lat) {
+        GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
+        Point new_p = gf.createPoint(new Coordinate(lon, lat));
+        return toLocal(new_p);
     }
 }
 

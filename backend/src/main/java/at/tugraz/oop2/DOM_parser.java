@@ -130,6 +130,11 @@ public class DOM_parser
                         }
                     }
 
+                    if (new_node_for_way_coords == null || new_node_for_way_coords.getGeometry() == null)
+                    {
+                        continue;
+                    }
+
                     List<Double> coord_pair = new ArrayList<>();
                     coord_pair.add(new_node_for_way_coords.getGeometry().getCoordinate().x);
                     coord_pair.add(new_node_for_way_coords.getGeometry().getCoordinate().y);

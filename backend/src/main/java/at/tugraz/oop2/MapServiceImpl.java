@@ -180,7 +180,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             BBOX = factory.createPolygon(coordinates);
         } else if (request.hasPoint()) {
             RadiusPoint p = request.getPoint();
-            pX = p.getPointX(); pY = p.getPointY(); pD = p.getPointZ();
+            pX = p.getPointX(); pY = p.getPointY(); pD = p.getPointD();
             point = factory.createPoint(new Coordinate(pX, pY));
             try {
                 PointTransformed = JTS.transform(point, transform);

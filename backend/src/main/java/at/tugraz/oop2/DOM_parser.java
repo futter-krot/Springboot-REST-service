@@ -58,8 +58,6 @@ public class DOM_parser
 
     public void loadData()
     {
-        mapLogger.backendLoadFinished(nodes.size(), ways.size(), relations.size());
-        
         nodes.clear();
         relations.clear();
         ways.clear();
@@ -82,12 +80,13 @@ public class DOM_parser
                 Double node_lat = Double.parseDouble(new_node_data.getAttribute("lat"));
                 Point node_point = gf.createPoint(new Coordinate(node_lon, node_lat));
 
-                Map<String,String> node_tags = extractTagsFromElement(new_node_data);
-                String node_type = new_node_data.getAttribute("type");
-                String node_name = new_node_data.getAttribute("name");
+                Map<String, String> node_tags = extractTagsFromElement(new_node_data);
+                String node_name = node_tags.get("name");
+                String node_type = node_tags.get("type");
                 //cls_node new_node = new cls_node(node_id, node_lon, node_lat, (HashMap)node_tags);
                 //neues Format: cls_node(long id_, Geometry geometry_, Map<String, String> tags_, String name_, String type_)
                 cls_node new_node = new cls_node(node_id, node_point, (HashMap)node_tags, node_name, node_type);
+                nodes.add(new_node);
             }
 
 
@@ -96,8 +95,9 @@ public class DOM_parser
             {
                 Element new_way_data = (Element)ways_list.item(ways_counter);
                 Long way_id = Long.parseLong(new_way_data.getAttribute("id"));
-                String way_type = (new_way_data.getAttribute("id"));
+                //String way_type = (new_way_data.getAttribute("id"));
                 Map<String,String> way_tags = extractTagsFromElement(new_way_data);
+                String way_type = way_tags.get("highway");
 
                 List<Long> way_node_refs = new ArrayList<>();
                 NodeList way_nd_list = new_way_data.getElementsByTagName("nd");
@@ -115,7 +115,7 @@ public class DOM_parser
                     for(int way_ref_fetcher = 0; way_ref_fetcher < node_list.getLength(); way_ref_fetcher++)
                     {
                         Element new_nd_data = (Element)node_list.item(way_ref_fetcher);
-                        if(Integer.parseInt(new_nd_data.getAttribute("id")) == reference)
+                        if (Long.parseLong(new_nd_data.getAttribute("id")) == reference)
                         {
                             Long id_in_way_node = Long.parseLong(new_nd_data.getAttribute("id"));
                             Double lon_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lon"));
@@ -124,8 +124,8 @@ public class DOM_parser
 
                             Point way_point = gf.createPoint(new Coordinate(lon_in_way_node, lat_in_way_node));
 
-                            String way_node_type = new_nd_data.getAttribute("type");
-                            String way_node_name = new_nd_data.getAttribute("name");
+                            String way_node_name = tags_in_way.get("name");
+                            String way_node_type = tags_in_way.get("type");
                             new_node_for_way_coords = new cls_node(id_in_way_node, way_point, (HashMap)tags_in_way,  way_node_name, way_node_type);
                         }
                     }
@@ -138,7 +138,7 @@ public class DOM_parser
 
                 String geom_type = coordsFormAPolygon(coordinates) ? "Polygon" : "LineString";
                 //Geom way_geometry = new Geom(geom_type, coordinates, new Geom.Crs("name", new Geom.Crs.Properties("EPSG:0")));
-                Geometry way_geometry_jts = geomToJTS(geom_type, coordinates, 0);
+                Geometry way_geometry_jts = geomToJTS(geom_type, coordinates, 4326);
                 Way new_way = new Way(way_id, way_node_refs, way_tags, way_geometry_jts, way_type);
                 ways.add(new_way);
             }
@@ -147,8 +147,9 @@ public class DOM_parser
             for(int relation_counter = 0; relation_counter < relations_list.getLength(); relation_counter++)
             {
                 Element new_relation_data = (Element)relations_list.item(relation_counter);
-                String relation_type = new_relation_data.getAttribute("type");
+                //String relation_type = new_relation_data.getAttribute("type");
                 Map<String,String> relation_tags = extractTagsFromElement(new_relation_data);
+                String relation_type = relation_tags.get("type");
 
                 List<Member> relation_members_list = new ArrayList<>();
                 NodeList members_list_data = new_relation_data.getElementsByTagName("member");
@@ -156,7 +157,7 @@ public class DOM_parser
                 {
                     Element new_member_data = (Element)members_list_data.item(relation_member_counter);
                     String relation_member_role = (new_member_data.getAttribute("role"));
-                    Integer relation_member_reference = Integer.parseInt(new_member_data.getAttribute("ref"));
+                    Long relation_member_reference = Long.parseLong(new_member_data.getAttribute("ref"));
                     Member new_relation_member = new Member(relation_member_reference, relation_type, relation_member_role);
                     relation_members_list.add(new_relation_member);
                 }
@@ -213,7 +214,7 @@ public class DOM_parser
         GeometryFactory factory = new GeometryFactory(new PrecisionModel(), number_in_name);
 
         switch (geom_type) {
-            case "point":
+            case "Point":
                 Point p = factory.createPoint();
                 if(usable_coordinates.length > 0)
                 {

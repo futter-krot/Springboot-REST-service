@@ -3,6 +3,7 @@ package at.tugraz.oop2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.geotools.geometry.jts.JTS;
 import org.locationtech.jts.geom.*;
+import org.locationtech.jts.operation.linemerge.LineMerger;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -13,11 +14,7 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
 import java.lang.reflect.Array;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import at.tugraz.oop2.MapLogger;
 
@@ -26,6 +23,7 @@ public class DOM_parser
     private List<cls_node> nodes = new ArrayList<>();
     private List<Relation> relations = new ArrayList<>();
     private List<Way> ways = new ArrayList<>();
+    private Map<Long, Way> waysById = new HashMap<>();
     private MapLogger mapLogger = new MapLogger();
 
     private String default_path = "data/styria_reduced.osm";
@@ -61,6 +59,7 @@ public class DOM_parser
         nodes.clear();
         relations.clear();
         ways.clear();
+        waysById.clear();
 
         try
         {
@@ -86,6 +85,7 @@ public class DOM_parser
                 //cls_node new_node = new cls_node(node_id, node_lon, node_lat, (HashMap)node_tags);
                 //neues Format: cls_node(long id_, Geometry geometry_, Map<String, String> tags_, String name_, String type_)
                 cls_node new_node = new cls_node(node_id, node_point, (HashMap)node_tags, node_name, node_type);
+
                 nodes.add(new_node);
             }
 
@@ -111,7 +111,7 @@ public class DOM_parser
                 List<List<Double>> coordinates = new ArrayList<>();
                 for(long reference: way_node_refs)
                 {
-                    cls_node new_node_for_way_coords = new cls_node();
+                    cls_node new_node_for_way_coords = null;
                     for(int way_ref_fetcher = 0; way_ref_fetcher < node_list.getLength(); way_ref_fetcher++)
                     {
                         Element new_nd_data = (Element)node_list.item(way_ref_fetcher);
@@ -127,6 +127,7 @@ public class DOM_parser
                             String way_node_name = tags_in_way.get("name");
                             String way_node_type = tags_in_way.get("type");
                             new_node_for_way_coords = new cls_node(id_in_way_node, way_point, (HashMap)tags_in_way,  way_node_name, way_node_type);
+                            break;
                         }
                     }
 
@@ -146,6 +147,7 @@ public class DOM_parser
                 Geometry way_geometry_jts = geomToJTS(geom_type, coordinates, 4326);
                 Way new_way = new Way(way_id, way_node_refs, way_tags, way_geometry_jts, way_type);
                 ways.add(new_way);
+                waysById.put(way_id, new_way);
             }
 
             NodeList relations_list = document.getElementsByTagName("relation");
@@ -160,14 +162,17 @@ public class DOM_parser
                 NodeList members_list_data = new_relation_data.getElementsByTagName("member");
                 for(int relation_member_counter = 0; relation_member_counter < members_list_data.getLength(); relation_member_counter++)
                 {
-                    Element new_member_data = (Element)members_list_data.item(relation_member_counter);
-                    String relation_member_role = (new_member_data.getAttribute("role"));
+                    Element new_member_data = (Element) members_list_data.item(relation_member_counter);
+                    String relation_member_role = new_member_data.getAttribute("role");
                     Long relation_member_reference = Long.parseLong(new_member_data.getAttribute("ref"));
-                    Member new_relation_member = new Member(relation_member_reference, relation_type, relation_member_role);
+                    String memberType = new_member_data.getAttribute("type");
+                    Member new_relation_member = new Member(relation_member_reference, memberType, relation_member_role);
                     relation_members_list.add(new_relation_member);
                 }
 
-                Relation new_relation = new Relation(relation_type, relation_tags, relation_members_list);
+                Geometry relation_geom = buildRelationFromGeometry(relation_type, relation_members_list, gf);
+
+                Relation new_relation = new Relation(relation_type, relation_tags, relation_members_list, relation_geom);
                 relations.add(new_relation);
             }
             mapLogger.backendLoadFinished(nodes.size(), ways.size(), relations.size());
@@ -261,4 +266,86 @@ public class DOM_parser
 
         return real_coordinates.toArray(new Coordinate[0]);
     }
+
+    private Geometry buildRelationFromGeometry(String relationType, List<Member> members, GeometryFactory factory)
+    {
+        List<Geometry> memberGeometries = new ArrayList<>();
+
+        for(Member single_member : members)
+        {
+            if ("way".equals(single_member.getType()))
+            {
+                Way member_way = waysById.get(single_member.getRef());
+                if (member_way == null || member_way.getJTS() == null)
+                {
+                    continue;
+                }
+
+                Geometry member_geometry = member_way.getJTS();
+
+                if ("building".equals(relationType))
+                {
+                    if ("outline".equals(single_member.getRole()))
+                    {
+                        memberGeometries.add(member_geometry);
+                    }
+                    else if ("part".equals(single_member.getRole()))
+                    {
+                        continue;
+                    }
+                    else
+                    {
+                        memberGeometries.add(member_geometry);
+                    }
+                }
+                else
+                {
+                    memberGeometries.add(member_geometry);
+                }
+            }
+        }
+
+        if (memberGeometries.isEmpty())
+        {
+            return null;
+        }
+
+        if ("multipolygon".equals(relationType))
+        {
+            List<Polygon> polygons = new ArrayList<>();
+
+            LineMerger merger = new LineMerger();
+            for(Geometry single_mg : memberGeometries)
+            {
+                if (single_mg instanceof Polygon)
+                {
+                    polygons.add((Polygon) single_mg);
+                }
+                else if (single_mg instanceof LineString)
+                {
+                    merger.add(single_mg);
+                }
+            }
+
+            Collection<?> merged_line_string = merger.getMergedLineStrings();
+            for(Object obj : merged_line_string)
+            {
+                LineString ls = (LineString) obj;
+                if (ls.isClosed() && ls.getNumPoints() > 3)
+                {
+                    polygons.add(factory.createPolygon(ls.getCoordinateSequence()));
+                }
+            }
+
+            if (!polygons.isEmpty())
+            {
+                MultiPolygon mp = factory.createMultiPolygon(polygons.toArray(new Polygon[0]));
+                return factory.createGeometryCollection(new Geometry[]{ mp });
+            }
+        }
+
+        return factory.createGeometryCollection(memberGeometries.toArray(new Geometry[0]));
+    }
+
+
 }

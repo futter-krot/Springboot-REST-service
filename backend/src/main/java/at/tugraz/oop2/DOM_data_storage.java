@@ -34,7 +34,7 @@ public class DOM_data_storage {
 
         processNodes(nodes);
         processWays(ways);
-        // processRelations(relations);
+        processRelations(relations);
     }
 
     public void checkIfContains(UniformElement uniformElement) {
@@ -79,6 +79,11 @@ public class DOM_data_storage {
 
             checkIfContains(uniformElement);
         }
+    }
+
+    public void processRelations(List<Relation> relations)
+    {
+        for (Relation relation : relations) {}
     }
 
     public AmenityData[] getAmenities(Double bboxtlx, Double bboxtly,
@@ -152,6 +157,7 @@ public class DOM_data_storage {
         for (Map.Entry<Long, AmenityData> entry : idAmenityData.entrySet()) {
             if (entry.getKey().equals(id)) {
                 ad = entry.getValue();
+                break;
             }
         }
 
@@ -176,6 +182,7 @@ public class DOM_data_storage {
         for (Map.Entry<Long, RoadData> entry : idRoadData.entrySet()) {
             if (entry.getKey().equals(id)) {
                 road = entry.getValue();
+                break;
             }
         }
 

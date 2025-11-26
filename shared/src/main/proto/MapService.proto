@@ -48,7 +48,7 @@ message BoundingBox {
 message RadiusPoint {
   double point_x = 1;
   double point_y = 2;
-  double point_z = 3;
+  double point_d = 3;
 }
 
 message GetAmenitiesRequest {

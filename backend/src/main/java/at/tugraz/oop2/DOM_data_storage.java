@@ -42,7 +42,7 @@ public class DOM_data_storage {
             idAmenityData.put(uniformElement.getId(), uniformElement);
         }
 
-        if (uniformElement.getTags().containsKey("road")) {
+        if (uniformElement.getTags().containsKey("highway")) {
             idRoadData.put(uniformElement.getId(), uniformElement);
         }
     }

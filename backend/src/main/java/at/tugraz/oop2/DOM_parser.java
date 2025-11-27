@@ -42,7 +42,7 @@ public class DOM_parser
         {
             path = default_path;
         }
-        //path = "data/graz_tiny_reduced.osm";
+        path = "data/graz_tiny_reduced.osm";
     }
 
     public List<cls_node> getNodes() {
@@ -75,7 +75,8 @@ public class DOM_parser
             GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
 
             NodeList node_list = document.getElementsByTagName("node");
-            for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
+            int node_list_length = node_list.getLength();
+            for(int node_counter = 0; node_counter < node_list_length; node_counter++)
             {
                 Element new_node_data = (Element)node_list.item(node_counter);
                 Long node_id = Long.parseLong(new_node_data.getAttribute("id"));
@@ -93,7 +94,8 @@ public class DOM_parser
             }
 
             NodeList ways_list = document.getElementsByTagName("way");
-            for(int ways_counter = 0; ways_counter < ways_list.getLength(); ways_counter++)
+            int ways_list_length = ways_list.getLength();
+            for(int ways_counter = 0; ways_counter < ways_list_length; ways_counter++)
             {
                 Element new_way_data = (Element)ways_list.item(ways_counter);
                 Long way_id = Long.parseLong(new_way_data.getAttribute("id"));
@@ -138,7 +140,8 @@ public class DOM_parser
             }
 
             NodeList relations_list = document.getElementsByTagName("relation");
-            for(int relation_counter = 0; relation_counter < relations_list.getLength(); relation_counter++)
+            int relations_list_length =  relations_list.getLength();
+            for(int relation_counter = 0; relation_counter < relations_list_length; relation_counter++)
             {
                 Element new_relation_data = (Element)relations_list.item(relation_counter);
                 //String relation_type = new_relation_data.getAttribute("type");
@@ -198,7 +201,8 @@ public class DOM_parser
         Map<String, String> tags = new HashMap<>();
 
         NodeList node_list = element.getChildNodes();
-        for (int node_counter = 0; node_counter < node_list.getLength(); node_counter++) {
+        int node_list_length = node_list.getLength();
+        for (int node_counter = 0; node_counter < node_list_length; node_counter++) {
             Node child = node_list.item(node_counter);
             if (!(child instanceof Element)) {
                 continue;

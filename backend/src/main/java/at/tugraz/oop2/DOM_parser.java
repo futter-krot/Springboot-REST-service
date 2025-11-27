@@ -24,9 +24,10 @@ public class DOM_parser
     private List<Relation> relations = new ArrayList<>();
     private List<Way> ways = new ArrayList<>();
     private Map<Long, Way> waysById = new HashMap<>();
+    Map<Long, cls_node> nodesById = new HashMap<>();
     private MapLogger mapLogger = new MapLogger();
 
-    private String default_path = "data/styria_reduced.osm";
+    private String default_path = "data/graz_tiny_reduced.osm";
     private String fetched_path = System.getenv().getOrDefault("JMAP_BACKEND_OSMFILE", default_path);
     private String path = "";
 
@@ -87,6 +88,7 @@ public class DOM_parser
                 cls_node new_node = new cls_node(node_id, node_point, (HashMap)node_tags, node_name, node_type);
 
                 nodes.add(new_node);
+                nodesById.put(node_id, new_node);
             }
 
 
@@ -111,25 +113,25 @@ public class DOM_parser
                 List<List<Double>> coordinates = new ArrayList<>();
                 for(long reference: way_node_refs)
                 {
-                    cls_node new_node_for_way_coords = null;
-                    for(int way_ref_fetcher = 0; way_ref_fetcher < node_list.getLength(); way_ref_fetcher++)
-                    {
-                        Element new_nd_data = (Element)node_list.item(way_ref_fetcher);
-                        if (Long.parseLong(new_nd_data.getAttribute("id")) == reference)
-                        {
-                            Long id_in_way_node = Long.parseLong(new_nd_data.getAttribute("id"));
-                            Double lon_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lon"));
-                            Double lat_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lat"));
-                            Map<String,String> tags_in_way = extractTagsFromElement(new_nd_data);
-
-                            Point way_point = gf.createPoint(new Coordinate(lon_in_way_node, lat_in_way_node));
-
-                            String way_node_name = tags_in_way.get("name");
-                            String way_node_type = tags_in_way.get("type");
-                            new_node_for_way_coords = new cls_node(id_in_way_node, way_point, (HashMap)tags_in_way,  way_node_name, way_node_type);
-                            break;
-                        }
-                    }
+                    cls_node new_node_for_way_coords = nodesById.get(reference);
+//                    for(int way_ref_fetcher = 0; way_ref_fetcher < node_list.getLength(); way_ref_fetcher++)
+//                    {
+//                        Element new_nd_data = (Element)node_list.item(way_ref_fetcher);
+//                        if (Long.parseLong(new_nd_data.getAttribute("id")) == reference)
+//                        {
+//                            Long id_in_way_node = Long.parseLong(new_nd_data.getAttribute("id"));
+//                            Double lon_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lon"));
+//                            Double lat_in_way_node = Double.parseDouble(new_nd_data.getAttribute("lat"));
+//                            Map<String,String> tags_in_way = extractTagsFromElement(new_nd_data);
+//
+//                            Point way_point = gf.createPoint(new Coordinate(lon_in_way_node, lat_in_way_node));
+//
+//                            String way_node_name = tags_in_way.get("name");
+//                            String way_node_type = tags_in_way.get("type");
+//                            new_node_for_way_coords = new cls_node(id_in_way_node, way_point, (HashMap)tags_in_way,  way_node_name, way_node_type);
+//                            break;
+//                        }
+//                    }
 
                     if (new_node_for_way_coords == null || new_node_for_way_coords.getGeometry() == null)
                     {

@@ -50,10 +50,10 @@ public class DOM_data_storage {
         }
     }
 
-    public DOM_data_storage()
+    public DOM_data_storage(String path)
     {
         DOM_parser dom_parser = new DOM_parser();
-        dom_parser.loadData();
+        dom_parser.loadData(path);
         nodes = dom_parser.getNodes();
         relations = dom_parser.getRelations();
         ways = dom_parser.getWays();

@@ -41,7 +41,7 @@ public class MapServiceServer {
 
         MapLogger.backendStartup(port, jmap_backend_osmfile);
 
-        DOM_data_storage dom_data_storage = new DOM_data_storage();
+        DOM_data_storage dom_data_storage = new DOM_data_storage(jmap_backend_osmfile);
 
         MapServiceImpl mapService = new MapServiceImpl(dom_data_storage);
 

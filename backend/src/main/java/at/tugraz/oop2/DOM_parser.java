@@ -42,7 +42,7 @@ public class DOM_parser
         {
             path = default_path;
         }
-        path = "data/graz_tiny_reduced.osm";
+        //path = "data/graz_tiny_reduced.osm";
     }
 
     public List<cls_node> getNodes() {
@@ -57,7 +57,7 @@ public class DOM_parser
         return ways;
     }
 
-    public void loadData()
+    public void loadData(String path_)
     {
         nodes.clear();
         relations.clear();
@@ -67,7 +67,7 @@ public class DOM_parser
 
         try
         {
-            File file = new File(path);
+            File file = new File(path_);
             DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
             DocumentBuilder db = dbf.newDocumentBuilder();
             Document document = db.parse(file);

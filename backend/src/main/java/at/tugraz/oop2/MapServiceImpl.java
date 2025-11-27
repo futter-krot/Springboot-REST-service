@@ -51,7 +51,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                 .build();
 
 
-        System.out.println("Received request for ID: " + request.getId());
+        //System.out.println("Received request for ID: " + request.getId());
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
@@ -70,7 +70,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
         Geometry geometry = located_road.getGeometry();
         String geojson = GeoJsonConverter.geometryToString(geometry);
 
-        System.out.println("Received request for ID: " + request.getId());
+        //System.out.println("Received request for ID: " + request.getId());
 
         Road response = Road.newBuilder()
                 .setId(located_road.getId())

@@ -15,12 +15,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
 import org.geotools.geometry.jts.JTS;
-import org.geotools.referencing.CRS;
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.operation.MathTransform;
 import org.opengis.referencing.operation.TransformException;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Polygon;
@@ -56,9 +52,6 @@ public class DOM_data_storage {
 
     public DOM_data_storage()
     {
-        idAmenityData.clear();
-        idRoadData.clear();
-
         DOM_parser dom_parser = new DOM_parser();
         dom_parser.loadData();
         nodes = dom_parser.getNodes();

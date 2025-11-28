@@ -152,7 +152,7 @@ public class DOM_parser
                 Element new_relation_data = (Element)relations_list.item(relation_counter);
                 //String relation_type = new_relation_data.getAttribute("type");
                 Map<String,String> relation_tags = extractTagsFromElement(new_relation_data);
-                String relation_type = relation_tags.get("type").intern();
+                String relation_type = relation_tags.get("type");
 
                 List<Member> relation_members_list = new ArrayList<>();
                 //NodeList members_list_data = new_relation_data.getElementsByTagName("member");
@@ -168,9 +168,9 @@ public class DOM_parser
                     if (!"member".equals(new_child_data.getTagName())) {
                         continue;
                     }
-                    String relation_member_role = new_child_data.getAttribute("role").intern();
+                    String relation_member_role = new_child_data.getAttribute("role");
                     Long relation_member_reference = Long.parseLong(new_child_data.getAttribute("ref"));
-                    String memberType = new_child_data.getAttribute("type").intern();
+                    String memberType = new_child_data.getAttribute("type");
                     Member new_relation_member = new Member(relation_member_reference, memberType, relation_member_role);
                     relation_members_list.add(new_relation_member);
                 }

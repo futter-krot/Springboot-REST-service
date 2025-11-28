@@ -100,44 +100,47 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getRoads(GetRoadsRequest request, StreamObserver<GetRoadsResponse> responseObserver) {
         try {
-            Geometry BBOX = null;
-            Double tlX = null, tlY = null, brX = null, brY = null;
-            if (request.hasBbox()) {
-                BoundingBox b = request.getBbox();
-                tlX = b.getTlX();
-                tlY = b.getTlY();
-                brX = b.getBrX();
-                brY = b.getBrY();
-
-                Coordinate[] coordinates = new Coordinate[]{
-                        new Coordinate(tlX, tlY), // rectangle
-                        new Coordinate(brX, tlY),
-                        new Coordinate(brX, brY),
-                        new Coordinate(tlX, brY),
-                        new Coordinate(tlX, tlY)
-                };
-                BBOX = factory.createPolygon(coordinates);
-            }
-
-            String typeFilter = request.getRoadType();
-            int take = request.getTake() > 0 ? request.getTake() : 50;
-            int skip = request.getSkip();
-
-            RoadData[] located_roads = dom_data_storage.getRoads(tlX, tlY, brX, brY, take, skip);
-            if (located_roads == null) {
-                throw new java.util.NoSuchElementException("No roads found");
-            }
-
-            List<RoadData> filtered_roads = new ArrayList<>();
-
-            for (RoadData road : located_roads) {
-                if (road == null) continue;
-                if (!typeFilter.isEmpty() && !typeFilter.equals(road.getHighwayType())) continue;
-                if (BBOX != null && !BBOX.intersects(road.getGeometry())) continue;
-                filtered_roads.add(road);
-            }
-
-            filtered_roads = filtered_roads.stream().skip(skip).limit(take).collect(Collectors.toList());
+//            Geometry BBOX = null;
+//            Double tlX = null, tlY = null, brX = null, brY = null;
+//            if (request.hasBbox()) {
+//                BoundingBox b = request.getBbox();
+//                tlX = b.getTlX();
+//                tlY = b.getTlY();
+//                brX = b.getBrX();
+//                brY = b.getBrY();
+//
+//                Coordinate[] coordinates = new Coordinate[]{
+//                        new Coordinate(tlX, tlY), // rectangle
+//                        new Coordinate(brX, tlY),
+//                        new Coordinate(brX, brY),
+//                        new Coordinate(tlX, brY),
+//                        new Coordinate(tlX, tlY)
+//                };
+//                BBOX = factory.createPolygon(coordinates);
+//            }
+//
+//            String typeFilter = request.getRoadType();
+//            int take = request.getTake() > 0 ? request.getTake() : 50;
+//            int skip = request.getSkip();
+//
+//            RoadData[] located_roads = dom_data_storage.getRoads(tlX, tlY, brX, brY, take, skip);
+//            if (located_roads == null) {
+//                throw new java.util.NoSuchElementException("No roads found");
+//            }
+//
+//            List<RoadData> filtered_roads = new ArrayList<>();
+//
+//            for (RoadData road : located_roads) {
+//                if (road == null) continue;
+//                if (!typeFilter.isEmpty() && !typeFilter.equals(road.getHighwayType())) continue;
+//                if (BBOX != null && !BBOX.intersects(road.getGeometry())) continue;
+//                filtered_roads.add(road);
+//            }
+//
+//            filtered_roads = filtered_roads.stream().skip(skip).limit(take).collect(Collectors.toList());
+            BoundingBox b = request.getBbox();
+            RoadData[] filtered_roads = dom_data_storage.getRoads(b.getTlX(), b.getTlY(),
+                    b.getBrX(), b.getBrY(), request.getTake(), request.getSkip());
 
             List<Road> grpc_roads = new ArrayList<>();
 
@@ -156,9 +159,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             responseObserver.onNext(GetRoadsResponse.newBuilder()
                     .addAllRoads(grpc_roads)
-                    .setTotalResults(filtered_roads.size())
-                    .setSkip(skip)
-                    .setTake(take)
+                    .setTotalResults(filtered_roads.length)
+                    .setSkip(request.getSkip())
+                    .setTake(request.getTake())
                     .build());
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
@@ -173,79 +176,84 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getAmenities(GetAmenitiesRequest request, StreamObserver<GetAmenitiesResponse> responseObserver) {
         try {
-            Geometry BBOX = null;
-            Point point = null;
-            Double tlX = null, tlY = null, brX = null, brY = null;
-            Double pX = null, pY = null, pD = null;
-            CoordinateReferenceSystem sourceCRS, targetCRS;
-            MathTransform transform;
-            Geometry PointTransformed = null;
-            try {
-                sourceCRS = CRS.decode("EPSG:4326", true);
-                targetCRS = CRS.decode("EPSG:31256");
-                transform = CRS.findMathTransform(sourceCRS, targetCRS, true);
-            } catch (FactoryException e) {
-                throw new RuntimeException(e);
-            }
+//            Geometry BBOX = null;
+//            Point point = null;
+//            Double tlX = null, tlY = null, brX = null, brY = null;
+//            Double pX = null, pY = null, pD = null;
+//            CoordinateReferenceSystem sourceCRS, targetCRS;
+//            MathTransform transform;
+//            Geometry PointTransformed = null;
+//            try {
+//                sourceCRS = CRS.decode("EPSG:4326", true);
+//                targetCRS = CRS.decode("EPSG:31256");
+//                transform = CRS.findMathTransform(sourceCRS, targetCRS, true);
+//            } catch (FactoryException e) {
+//                throw new RuntimeException(e);
+//            }
+//
+//            if (request.hasBbox()) {
+//                BoundingBox b = request.getBbox();
+//                tlX = b.getTlX();
+//                tlY = b.getTlY();
+//                brX = b.getBrX();
+//                brY = b.getBrY();
+//
+//                Coordinate[] coordinates = new Coordinate[]{
+//                        new Coordinate(tlX, tlY), // rectangle
+//                        new Coordinate(brX, tlY),
+//                        new Coordinate(brX, brY),
+//                        new Coordinate(tlX, brY),
+//                        new Coordinate(tlX, tlY)
+//                };
+//                BBOX = factory.createPolygon(coordinates);
+//            } else if (request.hasPoint()) {
+//                RadiusPoint p = request.getPoint();
+//                pX = p.getPointX();
+//                pY = p.getPointY();
+//                pD = p.getPointD();
+//                point = factory.createPoint(new Coordinate(pX, pY));
+//                try {
+//                    PointTransformed = JTS.transform(point, transform);
+//                } catch (TransformException e) {
+//                    throw new RuntimeException(e);
+//                }
+//            }
+//
+//            String typeFilter = request.getAmenityType();
+//            int take = request.getTake() > 0 ? request.getTake() : 50;
+//            int skip = request.getSkip();
+//
+//            AmenityData[] located_amenities = dom_data_storage.getAmenities(tlX, tlY, brX, brY, pX, pY, pD, take, skip);
+//            if (located_amenities == null) {
+//                throw new java.util.NoSuchElementException("No amenities found");
+//            }
+//
+//            List<AmenityData> filtered_amenities = new ArrayList<>();
+//
+//            for (AmenityData amenity : located_amenities) {
+//                if (amenity == null) continue;
+//                if (!typeFilter.isEmpty() && !typeFilter.equals(amenity.getAmenityType())) continue;
+//                if (point != null) {
+//                    try {
+//                        Geometry geometryLocal = JTS.transform(amenity.getGeometry(), transform);
+//                        if (!PointTransformed.isWithinDistance(geometryLocal, pD)) {
+//                            continue;
+//                        }
+//                    } catch (TransformException e) {
+//                        throw new RuntimeException(e);
+//                        //continue;
+//                    }
+//                }
+//                if (BBOX != null && !BBOX.intersects(amenity.getGeometry())) continue;
+//                filtered_amenities.add(amenity);
+//            }
+//
+//            filtered_amenities = filtered_amenities.stream().skip(skip).limit(take).collect(Collectors.toList());
+            BoundingBox b = request.getBbox();
+            RadiusPoint p = request.getPoint();
+            AmenityData[] filtered_amenities = dom_data_storage.getAmenities(b.getTlX(), b.getTlY(),
+                    b.getBrX(), b.getBrY(), p.getPointX(), p.getPointY(), p.getPointD(), request.getTake(), request.getSkip());
 
-            if (request.hasBbox()) {
-                BoundingBox b = request.getBbox();
-                tlX = b.getTlX();
-                tlY = b.getTlY();
-                brX = b.getBrX();
-                brY = b.getBrY();
-
-                Coordinate[] coordinates = new Coordinate[]{
-                        new Coordinate(tlX, tlY), // rectangle
-                        new Coordinate(brX, tlY),
-                        new Coordinate(brX, brY),
-                        new Coordinate(tlX, brY),
-                        new Coordinate(tlX, tlY)
-                };
-                BBOX = factory.createPolygon(coordinates);
-            } else if (request.hasPoint()) {
-                RadiusPoint p = request.getPoint();
-                pX = p.getPointX();
-                pY = p.getPointY();
-                pD = p.getPointD();
-                point = factory.createPoint(new Coordinate(pX, pY));
-                try {
-                    PointTransformed = JTS.transform(point, transform);
-                } catch (TransformException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-
-            String typeFilter = request.getAmenityType();
-            int take = request.getTake() > 0 ? request.getTake() : 50;
-            int skip = request.getSkip();
-
-            AmenityData[] located_amenities = dom_data_storage.getAmenities(tlX, tlY, brX, brY, pX, pY, pD, take, skip);
-            if (located_amenities == null) {
-                throw new java.util.NoSuchElementException("No amenities found");
-            }
-
-            List<AmenityData> filtered_amenities = new ArrayList<>();
-
-            for (AmenityData amenity : located_amenities) {
-                if (amenity == null) continue;
-                if (!typeFilter.isEmpty() && !typeFilter.equals(amenity.getAmenityType())) continue;
-                if (point != null) {
-                    try {
-                        Geometry geometryLocal = JTS.transform(amenity.getGeometry(), transform);
-                        if (!PointTransformed.isWithinDistance(geometryLocal, pD)) {
-                            continue;
-                        }
-                    } catch (TransformException e) {
-                        throw new RuntimeException(e);
-                        //continue;
-                    }
-                }
-                if (BBOX != null && !BBOX.intersects(amenity.getGeometry())) continue;
-                filtered_amenities.add(amenity);
-            }
-
-            filtered_amenities = filtered_amenities.stream().skip(skip).limit(take).collect(Collectors.toList());
 
             List<Amenity> grpc_amenities = new ArrayList<>();
 
@@ -264,9 +272,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             responseObserver.onNext(GetAmenitiesResponse.newBuilder()
                     .addAllAmenities(grpc_amenities)
-                    .setTotalResults(filtered_amenities.size())
-                    .setSkip(skip)
-                    .setTake(take)
+                    .setTotalResults(filtered_amenities.length)
+                    .setSkip(request.getSkip())
+                    .setTake(request.getTake())
                     .build());
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {

@@ -124,37 +124,37 @@ public class DOM_data_storage {
 
         if(has_box_parameters || has_point_parameters)
         {
-            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+            throw new IllegalArgumentException("Bad Request: No valid parameters were provided");
         }
 
         if(has_box_parameters && !is_box_valid)
         {
-            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+            throw new IllegalArgumentException("Bad Request: Not a valid BBOX");
         }
 
         if(has_point_parameters && !is_point_valid)
         {
-            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+            throw new IllegalArgumentException("Bad Request: Not a valid POINT");
         }
 
         if(is_box_valid && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
         {
-            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+            throw new IllegalArgumentException("Bad Request: Not a valid BBOX");
         }
 
         if(is_point_valid)
         {
             if(pointx < -180 || pointx > 180)
             {
-                throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+                throw new IllegalArgumentException("Bad Request: Missing/invalid point parameters");
             }
             if(pointy < -90 || pointy > 90)
             {
-                throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+                throw new IllegalArgumentException("Bad Request: Missing/invalid point parameters");
             }
             if(pointd <= 0)
             {
-                throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+                throw new IllegalArgumentException("Bad Request: Missing/invalid point parameters");
             }
         }
 
@@ -218,7 +218,7 @@ public class DOM_data_storage {
         {
             if (!valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
             {
-                throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+                throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
             }
         }
 
@@ -232,7 +232,7 @@ public class DOM_data_storage {
 
         if(id < 0)
         {
-            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+            throw new IllegalArgumentException("Bad Request: ID can't be negative");
         }
 
         AmenityData ad = null;
@@ -246,7 +246,7 @@ public class DOM_data_storage {
 
         if(ad == null)
         {
-            throw new ResponseStatusException(HttpStatusCode.valueOf(404), "Not Found: Entity not found");
+            throw new java.util.NoSuchElementException("Not Found: Amenity with ID " + id + " does not exist");
         }
         return ad;
     }
@@ -257,7 +257,7 @@ public class DOM_data_storage {
 
         if(id < 0)
         {
-            throw new ResponseStatusException(HttpStatusCode.valueOf(400), "Bad Request: Missing/invalid parameters");
+            throw new IllegalArgumentException("Bad Request: ID can't be negative");
         }
 
         RoadData road = null;
@@ -271,7 +271,7 @@ public class DOM_data_storage {
 
         if(road == null)
         {
-            throw new ResponseStatusException(HttpStatusCode.valueOf(404), "Not Found: Entity not found");
+            throw new java.util.NoSuchElementException("Not Found: Road with ID " + id + " does not exist");
         }
         return road;
     }

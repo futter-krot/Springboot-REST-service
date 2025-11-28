@@ -101,6 +101,11 @@ public class DOM_parser
                 Long way_id = Long.parseLong(new_way_data.getAttribute("id"));
 
                 Map<String,String> way_tags = extractTagsFromElement(new_way_data);
+                boolean isRoad = way_tags.containsKey("highway");
+                boolean isAmenity = way_tags.containsKey("amenity");
+                if (!isRoad && !isAmenity) {
+                    continue;
+                }
                 String way_type = way_tags.get("highway");
 
                 List<Long> way_node_refs = new ArrayList<>();
@@ -123,6 +128,7 @@ public class DOM_parser
                         {
                             Coordinate c = node.getGeometry().getCoordinate();
                             way_coord_pairs.add(List.of(c.x, c.y));
+//                            node.setReferenced(true);
                         }
                     }
                 }
@@ -146,7 +152,7 @@ public class DOM_parser
                 Element new_relation_data = (Element)relations_list.item(relation_counter);
                 //String relation_type = new_relation_data.getAttribute("type");
                 Map<String,String> relation_tags = extractTagsFromElement(new_relation_data);
-                String relation_type = relation_tags.get("type");
+                String relation_type = relation_tags.get("type").intern();
 
                 List<Member> relation_members_list = new ArrayList<>();
                 //NodeList members_list_data = new_relation_data.getElementsByTagName("member");
@@ -162,9 +168,9 @@ public class DOM_parser
                     if (!"member".equals(new_child_data.getTagName())) {
                         continue;
                     }
-                    String relation_member_role = new_child_data.getAttribute("role");
+                    String relation_member_role = new_child_data.getAttribute("role").intern();
                     Long relation_member_reference = Long.parseLong(new_child_data.getAttribute("ref"));
-                    String memberType = new_child_data.getAttribute("type");
+                    String memberType = new_child_data.getAttribute("type").intern();
                     Member new_relation_member = new Member(relation_member_reference, memberType, relation_member_role);
                     relation_members_list.add(new_relation_member);
                 }
@@ -212,7 +218,7 @@ public class DOM_parser
             if ("tag".equals(new_tag.getTagName())) {
                 String key = new_tag.getAttribute("k");
                 if (!key.isEmpty()) {
-                    tags.put(key, new_tag.getAttribute("v"));
+                    tags.put(key.intern(), new_tag.getAttribute("v").intern());
                 }
             }
         }

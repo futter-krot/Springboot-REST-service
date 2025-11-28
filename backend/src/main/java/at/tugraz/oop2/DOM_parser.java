@@ -65,6 +65,9 @@ public class DOM_parser
         waysById.clear();
         nodesById.clear();
 
+        Set<Long> referencedNodeIds = new HashSet<>();
+        Set<Long> referencedWayIds  = new HashSet<>();
+
         try
         {
             File file = new File(path_);
@@ -109,14 +112,15 @@ public class DOM_parser
                 for(int way_child_counter = 0; way_child_counter < way_children.getLength(); way_child_counter++)
                 {
                     Node way_child = way_children.item(way_child_counter);
-                    if (!(way_child instanceof Element)) {
+                    if(!(way_child instanceof Element)) {
                         continue;
                     }
                     Element new_child_data = (Element)way_child;
-                    if ("nd".equals(new_child_data.getTagName()))
+                    if("nd".equals(new_child_data.getTagName()))
                     {
                         long ref = Long.parseLong(new_child_data.getAttribute("ref"));
                         way_node_refs.add(ref);
+                        referencedNodeIds.add(ref);
 
                         cls_node node = nodesById.get(ref);
                         if (node != null && node.getGeometry() != null)
@@ -165,6 +169,16 @@ public class DOM_parser
                     String relation_member_role = new_child_data.getAttribute("role");
                     Long relation_member_reference = Long.parseLong(new_child_data.getAttribute("ref"));
                     String memberType = new_child_data.getAttribute("type");
+
+                    if("way".equals(memberType))
+                    {
+                        referencedWayIds.add(relation_member_reference);
+                    }
+                    else if("node".equals(memberType))
+                    {
+                        referencedNodeIds.add(relation_member_reference);
+                    }
+
                     Member new_relation_member = new Member(relation_member_reference, memberType, relation_member_role);
                     relation_members_list.add(new_relation_member);
                 }
@@ -174,7 +188,29 @@ public class DOM_parser
                 Relation new_relation = new Relation(relation_type, relation_tags, relation_members_list, relation_geom);
                 relations.add(new_relation);
             }
-            MapLogger.backendLoadFinished(nodes.size(), ways.size(), relations.size());
+
+
+            int nonReferencedNodes = 0;
+            for(cls_node n : nodes)
+            {
+                if (!referencedNodeIds.contains(n.getId()))
+                {
+                    nonReferencedNodes++;
+                }
+            }
+
+            int nonReferencedWays = 0;
+            for(Way w : ways)
+            {
+                if (!referencedWayIds.contains(w.getId()))
+                {
+                    nonReferencedWays++;
+                }
+            }
+
+
+            MapLogger.backendLoadFinished(nonReferencedNodes, nonReferencedWays, relations.size());
+            //MapLogger.backendLoadFinished(nodes.size(), ways.size(), relations.size());
         }
         catch (Exception e)
         {

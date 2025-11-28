@@ -10,16 +10,16 @@ service MapService {
   rpc GetRoad (RoadRequest) returns (Road);
   rpc GetReview (ReviewRequest) returns (Review);
   rpc CreateReview (CreateReviewRequest) returns (Review);
-  rpc GetReviews (ReviewsRequest) returns (GetReviewsResponse);
   rpc PutReview (UpdateReviewRequest) returns (Review);
   rpc PatchReview (UpdateReviewRequest) returns (Review);
   rpc DeleteReview (ReviewsRequest) returns (google.protobuf.Empty);
-  rpc DeleteAllReviews (ReviewsRequest) returns (google.protobuf.Empty);
   rpc GetRanking (RankingRequest) returns (RankingResponse);
 
   // multiples (no streaming)
   rpc GetAmenities (GetAmenitiesRequest) returns (GetAmenitiesResponse);
   rpc GetRoads (GetRoadsRequest) returns (GetRoadsResponse);
+  rpc GetReviews (ReviewsRequest) returns (GetReviewsResponse);
+  rpc DeleteReviews (ReviewsRequest) returns (google.protobuf.Empty);
 }
 
 message Amenity {

@@ -1,5 +1,5 @@
 syntax = "proto3";
-
+import "google/protobuf/empty.proto";
 option java_package = "at.tugraz.oop2";
 
 option java_multiple_files = true;
@@ -8,6 +8,14 @@ service MapService {
   // singles
   rpc GetAmenity (AmenityRequest) returns (Amenity);
   rpc GetRoad (RoadRequest) returns (Road);
+  rpc GetReview (ReviewRequest) returns (Review);
+  rpc CreateReview (CreateReviewRequest) returns (Review);
+  rpc GetReviews (ReviewsRequest) returns (GetReviewsResponse);
+  rpc PutReview (UpdateReviewRequest) returns (Review);
+  rpc PatchReview (UpdateReviewRequest) returns (Review);
+  rpc DeleteReview (ReviewsRequest) returns (google.protobuf.Empty);
+  rpc DeleteAllReviews (ReviewsRequest) returns (google.protobuf.Empty);
+  rpc GetRanking (RankingRequest) returns (RankingResponse);
 
   // multiples (no streaming)
   rpc GetAmenities (GetAmenitiesRequest) returns (GetAmenitiesResponse);
@@ -36,6 +44,59 @@ message Road {
 
 message RoadRequest {
   int64 id = 1;
+}
+
+message Review {
+  int64 amenity_id = 1;
+  int64 review_id = 2;
+  string user_name = 3;
+  string comment = 4;
+  int32 stars = 5;
+  string date = 6;
+}
+
+message ReviewRequest {
+  int64 amenity_id = 1;
+  int64 review_id = 2;
+}
+
+message CreateReviewRequest {
+  int64 amenity_id = 1;
+  string user_name = 2;
+  string comment = 3;
+  int32 stars = 4;
+}
+
+message UpdateReviewRequest {
+  int64 amenity_id = 1;
+  int64 review_id = 2;
+  optional string user_name = 3;
+  optional string comment = 4;
+  optional int32 stars = 5;
+}
+
+message ReviewsRequest {
+  int64 amenity_id = 1;
+}
+
+message GetReviewsResponse {
+  repeated Review reviews = 1;
+}
+
+message RankingRequest {
+  string amenity_type = 1;
+  string ranking_order = 2;
+  double point_x = 3;
+  double point_y = 4;
+}
+
+message RankedAmenity {
+  Amenity amenity = 1;
+  double overall_score = 2;
+}
+
+message RankingResponse {
+  repeated RankedAmenity ranked_amenities = 1;
 }
 
 message BoundingBox {

@@ -218,7 +218,7 @@ public class DOM_parser
             if ("tag".equals(new_tag.getTagName())) {
                 String key = new_tag.getAttribute("k");
                 if (!key.isEmpty()) {
-                    tags.put(key.intern(), new_tag.getAttribute("v").intern());
+                    tags.put(key, new_tag.getAttribute("v"));
                 }
             }
         }

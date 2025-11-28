@@ -101,11 +101,11 @@ public class DOM_parser
                 Long way_id = Long.parseLong(new_way_data.getAttribute("id"));
 
                 Map<String,String> way_tags = extractTagsFromElement(new_way_data);
-                boolean isRoad = way_tags.containsKey("highway");
-                boolean isAmenity = way_tags.containsKey("amenity");
-                if (!isRoad && !isAmenity) {
-                    continue;
-                }
+//                boolean isRoad = way_tags.containsKey("highway");
+//                boolean isAmenity = way_tags.containsKey("amenity");
+//                if (!isRoad && !isAmenity) {
+//                    continue;
+//                }
                 String way_type = way_tags.get("highway");
 
                 List<Long> way_node_refs = new ArrayList<>();

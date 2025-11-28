@@ -15,7 +15,7 @@ public class MapServiceServer {
         logger.info("Starting backend...");
 
         String jmap_backend_port = System.getenv().getOrDefault("JMAP_BACKEND_PORT", "8020");
-        String jmap_backend_osmfile = System.getenv().getOrDefault("JMAP_BACKEND_OSMFILE", "data/styria_reduced.osm");
+        String jmap_backend_osmfile = System.getenv().getOrDefault("JMAP_BACKEND_OSMFILE", "data/styria_reduced(1).osm");
         int port = 8020;
 
         try

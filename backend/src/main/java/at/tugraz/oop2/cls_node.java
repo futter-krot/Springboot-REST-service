@@ -1,5 +1,6 @@
 package at.tugraz.oop2;
 
+import lombok.Setter;
 import org.geotools.geometry.jts.JTS;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.Point;
@@ -14,6 +15,8 @@ class cls_node implements AmenityData
     private long id;
     private String name;
     private String type;
+//    @Setter
+//    private boolean referenced;
 
     public cls_node(long id_, Geometry geometry_, Map<String, String> tags_, String name_, String type_)
     {
@@ -22,6 +25,7 @@ class cls_node implements AmenityData
         tags = tags_;
         name = name_;
         type = type_;
+//        referenced = referenced_;
     }
 
     public cls_node()
@@ -57,4 +61,6 @@ class cls_node implements AmenityData
     {
         return geometry;
     }
+
+//    public void setReferenced(boolean referenced) {this.referenced = referenced;}
 }

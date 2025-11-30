@@ -149,7 +149,7 @@ public class EventController {
         }
 
     }
-
+/*
     @RequestMapping("/amenities")
     @GetMapping
     public ResponseEntity<Response> getAmenities(@RequestParam(name = "amenity", required = false) String type,
@@ -372,7 +372,7 @@ public ResponseEntity<LoadReview> patchReview(@PathVariable long id,  @PathVaria
             review_grpc.getStars(),
             date);
     return ResponseEntity.status(200).body(review);
-    }
+    }*/
 }
 
 

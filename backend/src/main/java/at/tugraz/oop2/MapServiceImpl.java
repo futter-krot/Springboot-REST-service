@@ -42,10 +42,15 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             Geometry geometry = located_amenity.getGeometry();
             String geojson = GeoJsonConverter.geometryToString(geometry);
-
+            String name = null;
+            if (located_amenity.getName() == null) {
+                name = "";
+            } else {
+                name = located_amenity.getName();
+            }
             Amenity response = Amenity.newBuilder()
                     .setId(located_amenity.getId())
-                    .setName(located_amenity.getName())
+                    .setName(name)
                     .setType(located_amenity.getAmenityType())
                     .setGeojson(geojson) // need only the Geometry getter for this!
                     .putAllTags(located_amenity.getTags())
@@ -53,7 +58,6 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
 
             //System.out.println("Received request for ID: " + request.getId());
-
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
@@ -266,10 +270,8 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                         .setGeojson(GeoJsonConverter.geometryToString(amenity.getGeometry()))
                         .putAllTags(amenity.getTags())
                         .build();
-
                 grpc_amenities.add(response);
             }
-
             responseObserver.onNext(GetAmenitiesResponse.newBuilder()
                     .addAllAmenities(grpc_amenities)
                     .setTotalResults(filtered_amenities.length)
@@ -285,4 +287,5 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
     }
+
 }

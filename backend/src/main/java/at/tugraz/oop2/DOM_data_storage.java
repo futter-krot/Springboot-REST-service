@@ -227,8 +227,7 @@ public class DOM_data_storage {
 
     public AmenityData getAmenityById(Long id)
     {
-        MapLogger.backendLogAmenityRequest((int)(Object)id);
-
+        MapLogger.backendLogAmenityRequest(id.intValue());
 
         if(id < 0)
         {
@@ -253,7 +252,7 @@ public class DOM_data_storage {
 
     public RoadData getRoadById(Long id)
     {
-        MapLogger.backendLogRoadRequest((int)(Object)id);
+        MapLogger.backendLogRoadRequest(id.intValue());
 
         if(id < 0)
         {

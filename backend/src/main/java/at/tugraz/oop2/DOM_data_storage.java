@@ -119,7 +119,7 @@ public class DOM_data_storage {
 
     public void processRelations(List<Relation> relations)
     {
-        for (Relation relation : relations)
+        /*for (Relation relation : relations)
         {
             Geometry geom = relation.getGeometry();
 
@@ -139,7 +139,7 @@ public class DOM_data_storage {
             UniformElement uniformElement = new UniformElement(osmElement);
 
             checkIfContains(uniformElement);
-        }
+        }*/
     }
 
     public AmenityData[] getAmenities(Double bboxtlx, Double bboxtly,

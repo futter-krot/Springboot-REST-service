@@ -155,7 +155,7 @@ public class DOM_parser
             {
                 Element new_relation_data = (Element)relations_list.item(relation_counter);
                 //String relation_type = new_relation_data.getAttribute("type");
-                long relation_id = Long.parseLong(new_relation_data.getAttribute("id"));
+                //long relation_id = Long.parseLong(new_relation_data.getAttribute("id"));
                 Map<String,String> relation_tags = extractTagsFromElement(new_relation_data);
                 String relation_type = relation_tags.get("type");
 
@@ -192,7 +192,7 @@ public class DOM_parser
 
                 Geometry relation_geom = buildRelationFromGeometry(relation_type, relation_members_list, gf);
 
-                Relation new_relation = new Relation(relation_id, relation_type, relation_tags, relation_members_list, relation_geom);
+                Relation new_relation = new Relation(/*relation_id,*/ relation_type, relation_tags, relation_members_list, relation_geom);
                 relations.add(new_relation);
             }
 

@@ -1,29 +1,15 @@
 package at.tugraz.oop2;
 
+import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
-import org.geotools.geometry.jts.JTS;
-import org.geotools.referencing.CRS;
-import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
-import org.locationtech.jts.geom.GeometryFactory;
-import org.locationtech.jts.geom.Point;
-import org.opengis.filter.spatial.BBOX;
-import org.opengis.referencing.FactoryException;
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.operation.MathTransform;
-import org.opengis.referencing.operation.TransformException;
-
-import javax.media.jai.RenderableImageAdapter;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
     private final DOM_data_storage dom_data_storage;
-    GeometryFactory factory = new GeometryFactory();
 
     public MapServiceImpl(DOM_data_storage dom_data_storage) {
         this.dom_data_storage = dom_data_storage;
@@ -42,7 +28,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             Geometry geometry = located_amenity.getGeometry();
             String geojson = GeoJsonConverter.geometryToString(geometry);
-            String name = null;
+            String name;
             if (located_amenity.getName() == null) {
                 name = "";
             } else {
@@ -288,4 +274,247 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
         }
     }
 
+    @Override
+    public void createReview(CreateReviewRequest request, StreamObserver<Review> responseObserver) {
+        try {
+            long AID = request.getAmenityId();
+            String userName = request.getUserName();
+            String comment = request.getComment();
+            int stars =  request.getStars();
+            if (AID < 0 || userName.isEmpty() || comment.isEmpty() || stars <= 0 || stars > 5) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+                return;
+            }
+            Review_ review = dom_data_storage.createReview(AID, userName, comment, stars);
+            Review response = Review.newBuilder()
+                    .setAmenityId(AID)
+                    .setReviewId(review.getReview_id())
+                    .setUserName(userName)
+                    .setComment(comment)
+                    .setStars(stars)
+                    .setDate(review.getDate())
+                    .build();
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
+    @Override
+    public void getReview(ReviewRequest request, StreamObserver<Review> responseObserver) {
+        try {
+            if (request.getAmenityId() < 1 ||  request.getReviewId() < 1) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+                return;
+            }
+            Review_ review = dom_data_storage.getReview(request.getAmenityId(), request.getReviewId());
+            Review response = Review.newBuilder()
+                    .setAmenityId(review.getAmenity_id())
+                    .setReviewId(review.getReview_id())
+                    .setUserName(review.getUsername())
+                    .setComment(review.getComment())
+                    .setStars(review.getStars())
+                    .setDate(review.getDate())
+                    .build();
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
+    @Override
+    public void getReviews(ReviewsRequest request, StreamObserver<GetReviewsResponse> responseObserver) {
+        try {
+            if (request.getAmenityId() < 1) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+                return;
+            }
+            List<Review> grpc_reviews = new ArrayList<>();
+            List<Review_> storageReviews = dom_data_storage.getReviews(request.getAmenityId());
+            if (storageReviews != null) {
+                for (Review_ review : storageReviews) {
+                    grpc_reviews.add(Review.newBuilder()
+                            .setAmenityId(review.getAmenity_id())
+                            .setReviewId(review.getReview_id())
+                            .setUserName(review.getUsername())
+                            .setComment(review.getComment())
+                            .setStars(review.getStars())
+                            .setDate(review.getDate())
+                            .build());
+                }
+            }
+
+            GetReviewsResponse response = GetReviewsResponse.newBuilder()
+                    .addAllReviews(grpc_reviews)
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
+    @Override
+    public void putReview(UpdateReviewRequest request, StreamObserver<Review> responseObserver) {
+        try {
+            if (request.getAmenityId() < 1 ||  request.getReviewId() < 1) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+                return;
+            }
+            long AID = request.getAmenityId();
+            long RID = request.getReviewId();
+            String userName = request.getUserName();
+            String comment = request.getComment();
+            int stars =  request.getStars();
+            if (userName.isEmpty() || comment.isEmpty() || stars <= 0 || stars > 5) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            }
+            Review_ review = dom_data_storage.putReview(AID, RID, userName, comment, stars);
+            Review response = Review.newBuilder()
+                    .setAmenityId(review.getAmenity_id())
+                    .setReviewId(review.getReview_id())
+                    .setUserName(review.getUsername())
+                    .setComment(review.getComment())
+                    .setStars(review.getStars())
+                    .setDate(review.getDate())
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
+    @Override
+    public void patchReview(UpdateReviewRequest request, StreamObserver<Review> responseObserver) {
+        try {
+            String user = request.hasUserName() ? request.getUserName() : null;
+            String comment = request.hasComment() ? request.getComment() : null;
+            Integer stars = request.hasStars() ? request.getStars() : null;
+
+            Review_ review = dom_data_storage.patchReview(
+                    request.getAmenityId(),
+                    request.getReviewId(),
+                    user, comment, stars
+            );
+
+            Review response = Review.newBuilder()
+                    .setAmenityId(review.getAmenity_id())
+                    .setReviewId(review.getReview_id())
+                    .setUserName(review.getUsername())
+                    .setComment(review.getComment())
+                    .setStars(review.getStars())
+                    .setDate(review.getDate())
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
+    @Override
+    public void deleteReview(ReviewRequest request, StreamObserver<Empty> responseObserver) {
+        try {
+            if (request.getAmenityId() < 1 ||  request.getReviewId() < 1) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+                return;
+            }
+            dom_data_storage.deleteReview(request.getAmenityId(), request.getReviewId());
+
+            responseObserver.onNext(Empty.getDefaultInstance());
+            responseObserver.onCompleted();
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
+    @Override
+    public void deleteReviews(ReviewsRequest request, StreamObserver<Empty> responseObserver) {
+        try {
+            if (request.getAmenityId() < 1) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+                return;
+            }
+            dom_data_storage.deleteReviews(request.getAmenityId());
+
+            responseObserver.onNext(Empty.getDefaultInstance());
+            responseObserver.onCompleted();
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
+    @Override
+    public void getRanking(RankingRequest request, StreamObserver<RankingResponse> responseObserver) {
+        try {
+            List<RankingScore> rankings = dom_data_storage.getRanking(request.getAmenityType(), request.getRankingOrder(),
+                    request.getPointX(), request.getPointY());
+            List<RankedAmenity> protoResults = new ArrayList<>();
+
+            for (RankingScore c : rankings) {
+                String geoJson = GeoJsonConverter.geometryToString(c.amenity.getGeometry());
+
+                Amenity protoAmenity = Amenity.newBuilder()
+                        .setId(c.amenity.getId())
+                        .setName(c.amenity.getName() != null ? c.amenity.getName() : "")
+                        .putAllTags(c.amenity.getTags())
+                        .setType(c.amenity.getTags().get("amenity"))
+                        .setGeojson(geoJson)
+                        .build();
+
+                protoResults.add(RankedAmenity.newBuilder()
+                        .setAmenity(protoAmenity)
+                        .setOverallScore(c.score)
+                        .build());
+            }
+
+            RankingResponse response = RankingResponse.newBuilder()
+                    .addAllRankedAmenities(protoResults)
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
 }

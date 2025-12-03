@@ -1,20 +1,16 @@
 package at.tugraz.oop2;
 
 import lombok.Getter;
-import org.apache.commons.lang3.ObjectUtils;
 import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.MathTransform;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.web.server.ResponseStatusException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import org.geotools.geometry.jts.JTS;
 import org.opengis.referencing.operation.TransformException;
@@ -35,10 +31,24 @@ public class DOM_data_storage {
 
     private final Map<Long, RoadData> idRoadData = new HashMap<>();
     private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
+    @Getter
+    private final Map<Long, List<Review_>>   idReview = new HashMap<>();
+    private final Map<Long, Ranking> idRanking = new HashMap<>();
 
     private static final CoordinateReferenceSystem SOURCE_CRS;
     private static final CoordinateReferenceSystem TARGET_CRS;
     private static final MathTransform TRANSFORM_TO_LOCAL;
+
+    private static final List<String> types = Arrays.asList(
+            "bar",
+            "biergarten",
+            "cafe",
+            "fast_food",
+            "food_court",
+            "ice_cream",
+            "pub",
+            "restaurant"
+    );
 
     static {
         try {
@@ -350,5 +360,208 @@ public class DOM_data_storage {
         Point new_p = gf.createPoint(new Coordinate(lon, lat));
         return toLocal(new_p);
     }
+
+//    long ID_counter = 0;
+
+    private void validateAmenityId(Long amenityID)
+    {
+        if (idRoadData.containsKey(amenityID)) {
+            throw new IllegalArgumentException("Bad Request: Amenity with ID " + amenityID + " belongs to a Road");
+        }
+
+        AmenityData amenity = idAmenityData.get(amenityID);
+
+        if (amenity == null) {
+            throw new java.util.NoSuchElementException("Bad Request: Amenity with ID " + amenityID + " does not exist");
+        }
+
+        if (!types.contains(amenity.getTags().get("amenity")))  {
+            throw new IllegalArgumentException("Bad Request: Amenity with ID " + amenityID + " has invalid type");
+        }
+    }
+
+    private Review_ findReviewInternal(long amenityID, long reviewID) {
+        List<Review_> reviews = idReview.get(amenityID);
+        if (reviews == null) return null;
+        for (Review_ r : reviews) {
+            if (r.getReview_id() == reviewID) return r;
+        }
+        return null;
+    }
+
+    private List<Review_> getReviewsSafe(long amenityID) {
+        return idReview.getOrDefault(amenityID, new ArrayList<>());
+    }
+
+    public Review_ createReview(long amenityID, String userName, String comment, int stars) {
+        validateAmenityId(amenityID);
+
+        List<Review_> reviews = idReview.computeIfAbsent(amenityID, k -> new ArrayList<>());
+
+        long nextId = 1;
+        for(Review_ r : reviews) {
+            if (r.getReview_id() >= nextId) {
+                nextId = r.getReview_id() + 1;
+            }
+        }
+
+        LocalDate today = LocalDate.now();
+        String formatted = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+
+        Review_ new_review = new Review_(amenityID, nextId, userName, comment, stars, formatted);
+        reviews.add(new_review);
+        return new_review;
+    }
+
+    public List<Review_> getReviews(long amenityID)
+    {
+        return getReviewsSafe(amenityID);
+    }
+
+    public Review_ getReview(long amenityID, long reviewID)
+    {
+        validateAmenityId(amenityID);
+        Review_ r = findReviewInternal(amenityID, reviewID);
+        if (r == null) {
+            throw new java.util.NoSuchElementException("Bad Request: Review not found");
+        }
+        return r;
+    }
+
+    public void deleteReview(long amenityID, long reviewID) {
+        List<Review_> reviews = getReviews(amenityID);
+
+        Iterator<Review_> it = reviews.iterator();
+        while (it.hasNext()) {
+            Review_ review = it.next();
+            if (review.getReview_id() == reviewID) {
+                it.remove();
+                return;
+            }
+        }
+    }
+
+    public void deleteReviews(long amenityID)
+    {
+        if (idReview.containsKey(amenityID)) {
+            idReview.get(amenityID).clear();
+        }
+    }
+
+    public Review_ patchReview(long amenityID, long reviewID, String userName, String comment, Integer stars)
+    {
+        validateAmenityId(amenityID);
+        Review_ review = findReviewInternal(amenityID, reviewID);
+        if (review == null) throw new java.util.NoSuchElementException("Bad Request: Review not found");
+
+        if (userName != null && !userName.isEmpty()) review.setUsername(userName);
+        if (comment != null && !comment.isEmpty()) review.setComment(comment);
+        if (stars != null && stars > 0) review.setStars(stars);
+
+        return review;
+    }
+
+    public Review_ putReview(long amenityID, long reviewID, String userName, String comment, int stars)
+    {
+        validateAmenityId(amenityID);
+        List<Review_> reviews = getReviewsSafe(amenityID);
+
+        for (Review_ review : reviews) {
+            if (review.getReview_id() == reviewID) {
+                review.setUsername(userName);
+                review.setComment(comment);
+                review.setStars(stars);
+                return review;
+            }
+        }
+
+        for (Review_ r : reviews) {
+            if (r.getReview_id() > reviewID) {
+                throw new IllegalArgumentException("Bad Request: Cannot create Review ID " + reviewID + " because larger ID " + r.getReview_id() + " exists.");
+            }
+        }
+
+        LocalDate today = LocalDate.now();
+        String formatted = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        Review_ new_review = new Review_(amenityID, reviewID, userName, comment, stars, formatted);
+
+        idReview.computeIfAbsent(amenityID, k -> new ArrayList<>()).add(new_review);
+
+        return new_review;
+    }
+
+    private Collection<AmenityData> getAllAmenities() {
+        return idAmenityData.values();
+    }
+
+    private double getAverageStars(long amenityId) {
+        List<Review_> reviews = idReview.get(amenityId);
+        if (reviews == null || reviews.isEmpty()) {
+            return 0.0;
+        }
+
+        double sum = 0;
+        for (Review_ r : reviews) {
+            sum += r.getStars();
+        }
+        return sum / reviews.size();
+    }
+
+
+    public List<RankingScore> getRanking(String type, String order, double px, double py)
+    {
+        if (!types.contains(type)) {
+            throw new IllegalArgumentException("Bad Request: type not found");
+        }
+
+        Geometry p = pointToLocal(px, py);
+        Geometry userLoc = null;
+        try {
+            userLoc = JTS.transform(p, TRANSFORM_TO_LOCAL);
+        } catch (TransformException e) {
+            throw new RuntimeException(e);
+        }
+        List<RankingScore> candidates = new ArrayList<>();
+        Collection<AmenityData> allAmenities = getAllAmenities();
+        for (AmenityData amenity : allAmenities) {
+            String amType = amenity.getTags().get("amenity");
+            if (amType == null || !amType.equals(type)) {
+                continue;
+            }
+            double avgStars = getAverageStars(amenity.getId());
+            if (avgStars == 0) continue;
+            double distanceMeters = Double.MAX_VALUE;
+            try {
+                Geometry amGeomLoc = JTS.transform(amenity.getGeometry(), TRANSFORM_TO_LOCAL);
+                distanceMeters = userLoc.distance(amGeomLoc);
+            } catch (TransformException e) {
+                continue;
+            }
+
+            double normStars = Math.max(0, Math.min(1, (avgStars - 1) / 4.0));
+            double maxDist = 2000.0;
+            double normDist = Math.max(0, 1 - (distanceMeters / maxDist));
+            double score = (normStars * 0.7) + (normDist * 0.3);
+            candidates.add(new RankingScore(amenity, score));
+        }
+
+        Comparator<RankingScore> comparator = Comparator.comparingDouble(RankingScore::getScore);
+        if (!"asc".equalsIgnoreCase(order)) {
+            comparator = comparator.reversed();
+        }
+        candidates.sort(comparator);
+
+
+//        if (!order.isEmpty()) {
+//            if (!order.equals("asc")) {
+//
+//            }
+//        } else {
+//            order = "desc";
+//        }
+        return candidates;
+    }
+
+
 }
 

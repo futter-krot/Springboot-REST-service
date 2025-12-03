@@ -12,7 +12,7 @@ service MapService {
   rpc CreateReview (CreateReviewRequest) returns (Review);
   rpc PutReview (UpdateReviewRequest) returns (Review);
   rpc PatchReview (UpdateReviewRequest) returns (Review);
-  rpc DeleteReview (ReviewsRequest) returns (google.protobuf.Empty);
+  rpc DeleteReview (ReviewRequest) returns (google.protobuf.Empty);
   rpc GetRanking (RankingRequest) returns (RankingResponse);
 
   // multiples (no streaming)

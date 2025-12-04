@@ -61,9 +61,9 @@ public class EventController {
     public ResponseEntity<AmenityClass> getAmenity(@PathVariable long id) {
         AmenityClass amenity = null;
         Road grpc_test = null;
-        AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
-        Amenity grpc_amenity = grpcClient.getAmenity(request);
         try {
+            AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
+            Amenity grpc_amenity = grpcClient.getAmenity(request);
             GeoJsonReader geom_reader = new GeoJsonReader();
             Geometry grpc_geom = geom_reader.read(grpc_amenity.getGeojson());
             GeoJsonWriter geom_writer = new GeoJsonWriter();
@@ -96,6 +96,104 @@ public class EventController {
         }
         return ResponseEntity.ok(amenity);
     }
+    @GetMapping("/roads/{id}")
+    public ResponseEntity<RoadClass> getRoad(@PathVariable long id) {
+        RoadClass road = null;
+        Amenity grpc_test = null;
+        try {
+            RoadRequest request = RoadRequest.newBuilder().setId(id).build();
+            Road grpc_road = grpcClient.getRoad(request);
+            GeoJsonReader geom_reader = new GeoJsonReader();
+            Geometry grpc_geom = geom_reader.read(grpc_road.getGeojson());
+            GeoJsonWriter geom_writer = new GeoJsonWriter();
+            String geoJson = geom_writer.write(grpc_geom);
+
+            ObjectMapper mapper = new ObjectMapper();
+            TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
+            };
+            Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
+            Map<String, Object> converted_geom_json = new HashMap<>();
+            converted_geom_json.put("geom", geom_map);
+
+            road = new RoadClass(grpc_road.getName(),
+                    grpc_road.getId(),
+                    converted_geom_json,
+                    grpc_road.getTagsMap(),
+                    grpc_road.getType());
+        } catch (Exception e) {
+            try {
+                AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
+                grpc_test = grpcClient.getAmenity(request_test);
+            } catch (Exception e2) {
+                if (grpc_test == null) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "not found");
+                }
+            }
+            if (grpc_test != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "is not a road!");
+            }
+        }
+        return ResponseEntity.ok(road);
+    }
+
+    @GetMapping
+    public  ResponseEntity<Response> getRoads(@RequestParam(name = "road", required = false) String type,
+                                              @RequestParam(name = "bbox.tl.x", required = false) Double tlx,
+                                              @RequestParam(name = "bbox.tl.y", required = false) Double tly,
+                                              @RequestParam(name = "bbox.br.x", required = false) Double brx,
+                                              @RequestParam(name = "bbox.br.y", required = false) Double bry,
+                                              @RequestParam(name = "take", required = false) Integer take,
+                                              @RequestParam(name = "skip", required = false, defaultValue = "0") Integer skip)
+    {
+        BoundingBox boundingBox = null;
+        GetAmenitiesRequest request;
+        List<RoadClass> roads = new ArrayList<>();
+        if (tlx != null && tly != null && brx != null && bry != null) {
+            boundingBox = BoundingBox.newBuilder().setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
+            request = GetAmenitiesRequest.newBuilder().setAmenityType(type).setTake(take).setSkip(skip).setBbox(boundingBox).build();
+        } else {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+        }
+
+        try {
+            GetAmenitiesResponse grpc_amenities = grpcClient.getAmenities(request);
+            for (Amenity r : grpc_amenities.getAmenitiesList()) {
+                if (r != null) {
+                    GeoJsonReader geom_reader = new GeoJsonReader();
+                    Geometry grpc_geom = geom_reader.read(r.getGeojson());
+                    GeoJsonWriter geom_writer = new GeoJsonWriter();
+                    String geoJson = geom_writer.write(grpc_geom);
+
+                    ObjectMapper mapper = new ObjectMapper();
+                    TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
+                    Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
+                    Map<String, Object> converted_geom_json = new HashMap<>();
+                    converted_geom_json.put("geom", geom_map);
+                    validationRules(r);
+
+                    RoadClass road = new RoadClass(r.getName(),
+                            r.getId(),
+                            converted_geom_json,
+                            r.getTagsMap(),
+                            r.getType());
+                    roads.add(road);
+                } else {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
+                }
+            }
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+        }
+        Map<String, Integer> paging = Map.of(
+                "take", take,
+                "total", roads.size(),
+                "skip", skip
+        );
+        Response response = new Response(roads, paging);
+        return ResponseEntity.ok(response);
+
+    }
+
 
     public void checkPoints(Double tlx, Double tly, Double brx, Double bry) {
 
@@ -184,14 +282,17 @@ public class EventController {
 
     @PostMapping("/amenities/{id}/reviews")
     public ResponseEntity<LoadReview> createReview(@PathVariable long id, @RequestBody LoadReview review) {
+        if(id <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
             validationRules(grpc_amenity);
-
         } catch (Exception e) {
             checkAmenityValid(id);
         }
+        if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");}
         CreateReviewRequest request_rev = CreateReviewRequest.newBuilder().
                 setAmenityId(id).
                 setUserName(review.getUserName()).
@@ -220,6 +321,9 @@ public class EventController {
 
     @GetMapping("/amenities/{id}/reviews/{reviewId}")
     public ResponseEntity<LoadReview> getReview(@PathVariable long id, @PathVariable long reviewId) {
+        Review review = null;
+        if(id <= 0 || reviewId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
@@ -228,11 +332,15 @@ public class EventController {
         } catch (Exception e) {
             checkAmenityValid(id);
         }
-        ReviewRequest request_rev = ReviewRequest.newBuilder().
-                setAmenityId(id).
-                setReviewId(reviewId).
-                build();
-        Review review = grpcClient.getReview(request_rev);
+        try {
+            ReviewRequest request_rev = ReviewRequest.newBuilder().
+                    setAmenityId(id).
+                    setReviewId(reviewId).
+                    build();
+             review = grpcClient.getReview(request_rev);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "review not found");
+        }
         LoadReview loadreview = new LoadReview(review.getReviewId(),
                 review.getUserName(),
                 review.getComment(),
@@ -243,6 +351,8 @@ public class EventController {
 
     @GetMapping("/amenities/{id}/reviews")
     public ResponseEntity<List<LoadReview>> getReviews(@PathVariable long id) {
+        if(id <= 0 ) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         List<LoadReview> reviews = new ArrayList<>();
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         GetReviewsResponse grpc_reviews = null;
@@ -280,6 +390,8 @@ public class EventController {
 
     @PutMapping("amenities/{id}/reviews/{reviewId}")
     public ResponseEntity<LoadReview> putReview(@PathVariable long id, @PathVariable long reviewId, @RequestBody LoadReview review) {
+        if(id <= 0 || reviewId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         Review grpc_reviews = null;
         try {
@@ -296,7 +408,7 @@ public class EventController {
                     build();
             grpc_reviews = grpcClient.getReview(request_rev);
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "review not found");
         }
         UpdateReviewRequest request_rev = UpdateReviewRequest.newBuilder().
                 setAmenityId(id).
@@ -305,7 +417,7 @@ public class EventController {
         Review review_grpc = grpcClient.patchReview(request_rev);
         if (review.getUserName() == null || review.getComment() == null || review.getStars() == null
                 || review.getStars() < 0 || review.getStars() < 5) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid review !");
         }
         request_rev = UpdateReviewRequest.newBuilder().
                 setAmenityId(id).
@@ -327,6 +439,8 @@ public class EventController {
     @DeleteMapping("/amenities/{id}/reviews")
     public ResponseEntity<LoadReview> deleteReviews(@PathVariable long id) {
         {
+            if(id <= 0 ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
             AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
             GetReviewsResponse grpc_reviews = null;
             try {
@@ -347,6 +461,8 @@ public class EventController {
 
     @DeleteMapping("/amenities/{id}/reviews/{reviewId}")
     public ResponseEntity<LoadReview> deleteReview(@PathVariable long id, @PathVariable long reviewId) {
+        if(id <= 0 || reviewId <= 0 ) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
@@ -361,7 +477,7 @@ public class EventController {
                     build();
             grpcClient.deleteReview(request_rev);
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "review not found");
         }
         return ResponseEntity.status(200).body(null);
     }
@@ -369,7 +485,8 @@ public class EventController {
 
     @PatchMapping("/amenities/{id}/reviews/{reviewId}")
     public ResponseEntity<LoadReview> patchReview(@PathVariable long id, @PathVariable long reviewId, @RequestBody LoadReview review) {
-
+        if(id <= 0 || reviewId <= 0 ) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         GetReviewsResponse grpc_reviews = null;
 
@@ -383,7 +500,7 @@ public class EventController {
             ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
             grpc_reviews = grpcClient.getReviews(request_rev);
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "review not found");
         }
 
         UpdateReviewRequest request_rev = UpdateReviewRequest.newBuilder().
@@ -401,7 +518,7 @@ public class EventController {
         if (review.getComment() != null) {
             reviewComment = review.getComment();
         }
-        if (review.getStars() != null && (review.getStars() >= 1 &&  review.getStars() <= 5)) {
+        if (review.getStars() != null && (review.getStars() >= 1 && review.getStars() <= 5)) {
             stars = review.getStars();
         }
         request_rev = UpdateReviewRequest.newBuilder().
@@ -422,119 +539,6 @@ public class EventController {
         return ResponseEntity.status(200).body(loadreview);
     }
 }
-/*
-
- @GetMapping("/roads/{id}")
-    public ResponseEntity<RoadClass> getRoad(@PathVariable long id) {
-        RoadClass road = null;
-        Amenity grpc_test = null;
-        try {
-            RoadRequest request = RoadRequest.newBuilder().setId(id).build();
-            Road grpc_road = grpcClient.getRoad(request);
-            GeoJsonReader geom_reader = new GeoJsonReader();
-            Geometry grpc_geom = geom_reader.read(grpc_road.getGeojson());
-            GeoJsonWriter geom_writer = new GeoJsonWriter();
-            String geoJson = geom_writer.write(grpc_geom);
-
-            ObjectMapper mapper = new ObjectMapper();
-            TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
-            };
-            Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
-            Map<String, Object> converted_geom_json = new HashMap<>();
-            converted_geom_json.put("geom", geom_map);
-
-            road = new RoadClass(grpc_road.getName(),
-                    grpc_road.getId(),
-                    converted_geom_json,
-                    grpc_road.getTagsMap(),
-                    grpc_road.getType());
-        } catch (Exception e) {
-            try {
-                AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
-                grpc_test = grpcClient.getAmenity(request_test);
-            } catch (Exception e2) {
-                if (grpc_test == null) {
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "not found");
-                }
-            }
-            if (grpc_test != null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "is not a road!");
-            }
-        }
-        return ResponseEntity.ok(road);
-    }
-
-
-
-
-
-
-
-/*
-    @GetMapping
-    public  ResponseEntity<Response> getRoads(@RequestParam(name = "road", required = false) String type,
-                             @RequestParam(name = "bbox.tl.x", required = false) Double tlx,
-                             @RequestParam(name = "bbox.tl.y", required = false) Double tly,
-                             @RequestParam(name = "bbox.br.x", required = false) Double brx,
-                             @RequestParam(name = "bbox.br.y", required = false) Double bry,
-                             @RequestParam(name = "take", required = false) Integer take,
-                             @RequestParam(name = "skip", required = false, defaultValue = "0") Integer skip)
-    {
-        BoundingBox boundingBox = null;
-        GetAmenitiesRequest request;
-        List<RoadClass> roads = new ArrayList<>();
-         if (tlx != null && tly != null && brx != null && bry != null) {
-             boundingBox = BoundingBox.newBuilder().setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
-             request = GetAmenitiesRequest.newBuilder().setAmenityType(type).setTake(take).setSkip(skip).setBbox(boundingBox).build();
-        } else {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
-        }
-
-        try {
-            GetAmenitiesResponse grpc_amenities = grpcClient.getAmenities(request);
-            for (Amenity r : grpc_amenities.getAmenitiesList()) {
-                if (r != null) {
-                    GeoJsonReader geom_reader = new GeoJsonReader();
-                    Geometry grpc_geom = geom_reader.read(r.getGeojson());
-                    GeoJsonWriter geom_writer = new GeoJsonWriter();
-                    String geoJson = geom_writer.write(grpc_geom);
-
-                    ObjectMapper mapper = new ObjectMapper();
-                    TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
-                    Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
-                    Map<String, Object> converted_geom_json = new HashMap<>();
-                    converted_geom_json.put("geom", geom_map);
-                    validationRules(r);
-
-                    RoadClass road = new RoadClass(r.getName(),
-                            r.getId(),
-                            converted_geom_json,
-                            r.getTagsMap(),
-                            r.getType());
-                    roads.add(road);
-                } else {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
-                }
-            }
-        } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
-        }
-        Map<String, Integer> paging = Map.of(
-                "take", take,
-                "total", roads.size(),
-                "skip", skip
-        );
-        Response response = new Response(roads, paging);
-        return ResponseEntity.ok(response);
-
-    }
-
-
-
-*/
-
-
-
 
 
 //

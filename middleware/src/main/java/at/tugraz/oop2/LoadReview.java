@@ -2,30 +2,36 @@ package at.tugraz.oop2;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.Value;
 
 import java.time.LocalDate;
 
-@Value
 @Data
+@NoArgsConstructor
 @AllArgsConstructor
+@JsonPropertyOrder({ "id", "userName", "comment", "stars" })
 public class LoadReview {
     long id;
     String userName;
     String comment;
-    int stars;
-    LocalDate localDate;
+    Integer stars;
+    String date;
+
 
     @JsonCreator
-    public LoadReview(@JsonProperty("userName") String userName, @JsonProperty("comment") String comment,
-                      @JsonProperty("stars") int stars)
+    public LoadReview(@JsonProperty(value = "userName", required = false) String userName,
+                      @JsonProperty(value = "comment",required = false) String comment,
+                      @JsonProperty(value = "stars", required = false) Integer stars)
     {
         this.id = 1;
         this.userName = userName;
         this.comment = comment;
         this.stars = stars;
-        this.localDate = LocalDate.now();
+        LocalDate date = LocalDate.now();
+        this.date = date.toString();
     }
 }

@@ -300,7 +300,9 @@ public class EventController {
                 setStars(review.getStars()).
                 build();
 
-        grpcClient.createReview(request_rev);
+        Review review_grpc = grpcClient.createReview(request_rev);
+
+        review.setId(review_grpc.getReviewId());
         return ResponseEntity.status(201).body(review);
     }
 

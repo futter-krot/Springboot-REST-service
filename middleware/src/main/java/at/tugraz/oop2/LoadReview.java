@@ -27,7 +27,7 @@ public class LoadReview {
                       @JsonProperty(value = "comment",required = false) String comment,
                       @JsonProperty(value = "stars", required = false) Integer stars)
     {
-        this.id = 1;
+        this.id = getId();
         this.userName = userName;
         this.comment = comment;
         this.stars = stars;

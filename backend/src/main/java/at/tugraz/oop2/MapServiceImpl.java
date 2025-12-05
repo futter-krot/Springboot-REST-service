@@ -129,7 +129,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 //
 //            filtered_roads = filtered_roads.stream().skip(skip).limit(take).collect(Collectors.toList());
             BoundingBox b = request.getBbox();
-            RoadData[] filtered_roads = dom_data_storage.getRoads(b.getTlX(), b.getTlY(),
+            RoadData[] filtered_roads = dom_data_storage.getRoads(request.getRoadType(), b.getTlX(), b.getTlY(),
                     b.getBrX(), b.getBrY(), request.getTake(), request.getSkip());
 
             List<Road> grpc_roads = new ArrayList<>();

@@ -239,20 +239,54 @@ public class DOM_data_storage {
         return final_amenity_data_list.toArray(new AmenityData[0]);
     }
 
-    public RoadData[] getRoads(Double bboxtlx, Double bboxtly,
+    public RoadData[] getRoads(String roadType, Double bboxtlx, Double bboxtly,
                                Double bboxbrx, Double bboxbry,Integer take, Integer skip)
     {
         MapLogger.backendLogRoadsRequest();
 
-        if(bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null)
+        boolean has_bbox = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
+
+        if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
         {
-            if (!valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
-            {
-                throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
-            }
+            throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
         }
 
-        return idRoadData.values().toArray(new RoadData[0]);
+        Geometry local_bbox = null;
+        if (has_bbox)
+        {
+            local_bbox = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
+        }
+
+        List<RoadData> filtered_roads = new ArrayList<>();
+
+        for (RoadData road : idRoadData.values())
+        {
+            if (roadType != null && !roadType.isEmpty())
+            {
+                String hw = road.getTags().get("highway");
+                if (hw == null || !hw.equals(roadType)) continue;
+            }
+
+            Geometry g = road.getGeometry();
+            if (g == null) continue;
+            Geometry localG = toLocal(g);
+
+            if (has_bbox && !localG.intersects(local_bbox))
+            {
+                continue;
+            }
+
+            filtered_roads.add(road);
+        }
+
+        filtered_roads.sort(Comparator.comparingLong(RoadData::getId));
+
+        int from = (skip == null || skip < 0) ? 0 : skip;
+        int limit = (take == null || take <= 0) ? 50 : take;
+        int to = Math.min(filtered_roads.size(), from + limit);
+        if (from >= filtered_roads.size()) return new RoadData[0];
+
+        return filtered_roads.subList(from, to).toArray(new RoadData[0]);
     }
 
     public AmenityData getAmenityById(Long id)

@@ -534,13 +534,13 @@ public class DOM_data_storage {
             throw new IllegalArgumentException("Bad Request: type not found");
         }
 
-        Geometry p = pointToLocal(px, py);
-        Geometry userLoc = null;
-        try {
+        //Geometry p = pointToLocal(px, py);
+        Geometry userLoc = pointToLocal(px, py);
+        /*try {
             userLoc = JTS.transform(p, TRANSFORM_TO_LOCAL);
         } catch (TransformException e) {
             throw new RuntimeException(e);
-        }
+        }*/
         List<RankingScore> candidates = new ArrayList<>();
         Collection<AmenityData> allAmenities = getAllAmenities();
         for (AmenityData amenity : allAmenities) {

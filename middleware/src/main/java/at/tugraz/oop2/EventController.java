@@ -2,6 +2,7 @@ package at.tugraz.oop2;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.protobuf.Empty;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.geojson.GeoJsonReader;
 import org.locationtech.jts.io.geojson.GeoJsonWriter;
@@ -96,6 +97,7 @@ public class EventController {
         }
         return ResponseEntity.ok(amenity);
     }
+
     @GetMapping("/roads/{id}")
     public ResponseEntity<RoadClass> getRoad(@PathVariable long id) {
         RoadClass road = null;
@@ -114,12 +116,13 @@ public class EventController {
             Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
             Map<String, Object> converted_geom_json = new HashMap<>();
             converted_geom_json.put("geom", geom_map);
-
+            List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
             road = new RoadClass(grpc_road.getName(),
                     grpc_road.getId(),
                     converted_geom_json,
                     grpc_road.getTagsMap(),
-                    grpc_road.getType());
+                    grpc_road.getType(),
+                    mockdata);
         } catch (Exception e) {
             try {
                 AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
@@ -170,12 +173,13 @@ public class EventController {
                     Map<String, Object> converted_geom_json = new HashMap<>();
                     converted_geom_json.put("geom", geom_map);
                     validationRules(r);
-
+                    List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
                     RoadClass road = new RoadClass(r.getName(),
                             r.getId(),
                             converted_geom_json,
                             r.getTagsMap(),
-                            r.getType());
+                            r.getType(),
+                            mockdata);
                     roads.add(road);
                 } else {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
@@ -291,7 +295,9 @@ public class EventController {
         } catch (Exception e) {
             checkAmenityValid(id);
         }
-        if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName() == null) {
+        if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName() == null || review.getComment() == null ||
+         review.getUserName().isBlank() || review.getComment().isBlank())
+        {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");}
         CreateReviewRequest request_rev = CreateReviewRequest.newBuilder().
                 setAmenityId(id).
@@ -301,7 +307,6 @@ public class EventController {
                 build();
 
         Review review_grpc = grpcClient.createReview(request_rev);
-
         review.setId(review_grpc.getReviewId());
         return ResponseEntity.status(201).body(review);
     }
@@ -417,8 +422,9 @@ public class EventController {
                 setReviewId(reviewId).
                 build();
         Review review_grpc = grpcClient.patchReview(request_rev);
-        if (review.getUserName() == null || review.getComment() == null || review.getStars() == null
-                || review.getStars() < 0 || review.getStars() < 5) {
+        if (review.getUserName() == null || review.getUserName().isBlank()|| review.getComment() == null
+                || review.getStars() == null || review.getComment().isBlank()
+                || review.getStars() <= 0 || review.getStars() > 5) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid review !");
         }
         request_rev = UpdateReviewRequest.newBuilder().
@@ -428,13 +434,13 @@ public class EventController {
                 setComment(review.getComment()).
                 setStars(review.getStars()).
                 build();
-        review_grpc = grpcClient.patchReview(request_rev);
-        LoadReview loadreview = new LoadReview(review_grpc.getReviewId(),
+        review_grpc = grpcClient.putReview(request_rev);
+        LoadReview loadreview = new LoadReview(reviewId,
                 review_grpc.getUserName(),
                 review_grpc.getComment(),
                 review_grpc.getStars(),
                 review_grpc.getDate());
-        return ResponseEntity.status(200).body(review);
+        return ResponseEntity.status(200).body(loadreview);
 
     }
 
@@ -462,7 +468,8 @@ public class EventController {
     }
 
     @DeleteMapping("/amenities/{id}/reviews/{reviewId}")
-    public ResponseEntity<LoadReview> deleteReview(@PathVariable long id, @PathVariable long reviewId) {
+    public ResponseEntity<Empty> deleteReview(@PathVariable long id, @PathVariable long reviewId) {
+        ReviewRequest request_rev = null;
         if(id <= 0 || reviewId <= 0 ) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
@@ -473,14 +480,15 @@ public class EventController {
             checkAmenityValid(id);
         }
         try {
-            ReviewRequest request_rev = ReviewRequest.newBuilder().
+             request_rev = ReviewRequest.newBuilder().
                     setAmenityId(id).
                     setReviewId(reviewId).
                     build();
-            grpcClient.deleteReview(request_rev);
+
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "review not found");
         }
+        grpcClient.deleteReview(request_rev);
         return ResponseEntity.status(200).body(null);
     }
 
@@ -491,7 +499,6 @@ public class EventController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         GetReviewsResponse grpc_reviews = null;
-
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
             validationRules(grpc_amenity);
@@ -516,12 +523,15 @@ public class EventController {
 
         if (review.getUserName() != null) {
             userName = review.getUserName();
+            if(review.getUserName().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invaild review");
         }
         if (review.getComment() != null) {
             reviewComment = review.getComment();
+            if(review.getComment().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invaild review");
         }
-        if (review.getStars() != null && (review.getStars() >= 1 && review.getStars() <= 5)) {
+        if (review.getStars() != null ) {
             stars = review.getStars();
+            if(stars <= 0 || stars > 5) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invaild review");
         }
         request_rev = UpdateReviewRequest.newBuilder().
                 setAmenityId(id).

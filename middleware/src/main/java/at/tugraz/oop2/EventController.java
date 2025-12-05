@@ -140,6 +140,7 @@ public class EventController {
     }
 
     @GetMapping
+    @RequestMapping("/roads")
     public  ResponseEntity<Response> getRoads(@RequestParam(name = "road", required = false) String type,
                                               @RequestParam(name = "bbox.tl.x", required = false) Double tlx,
                                               @RequestParam(name = "bbox.tl.y", required = false) Double tly,

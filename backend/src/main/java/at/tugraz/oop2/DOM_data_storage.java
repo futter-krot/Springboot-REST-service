@@ -152,7 +152,7 @@ public class DOM_data_storage {
         boolean is_box_valid   = (bboxtlx != null && bboxtly != null && bboxbrx != null && bboxbry != null);
         boolean is_point_valid = (pointx  != null && pointy  != null && pointd  != null);
 
-        if(has_box_parameters || has_point_parameters)
+        if(!has_box_parameters && !has_point_parameters)
         {
             throw new IllegalArgumentException("Bad Request: No valid parameters were provided");
         }

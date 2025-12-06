@@ -241,7 +241,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 //            filtered_amenities = filtered_amenities.stream().skip(skip).limit(take).collect(Collectors.toList());
             BoundingBox b = request.getBbox();
             RadiusPoint p = request.getPoint();
-            AmenityData[] filtered_amenities = dom_data_storage.getAmenities(b.getTlX(), b.getTlY(),
+            List<AmenityData> filtered_amenities = dom_data_storage.getAmenities(request.getAmenityType(), b.getTlX(), b.getTlY(),
                     b.getBrX(), b.getBrY(), p.getPointX(), p.getPointY(), p.getPointD(), request.getTake(), request.getSkip());
 
 
@@ -260,7 +260,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             }
             responseObserver.onNext(GetAmenitiesResponse.newBuilder()
                     .addAllAmenities(grpc_amenities)
-                    .setTotalResults(filtered_amenities.length)
+                    .setTotalResults(filtered_amenities.size())
                     .setSkip(request.getSkip())
                     .setTake(request.getTake())
                     .build());

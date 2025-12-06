@@ -70,7 +70,7 @@ public class DOM_data_storage {
 
         processNodes(nodes);
         processWays(ways);
-//        processRelations(relations);
+        processRelations(relations);
     }
 
     public void checkIfContains(UniformElement uniformElement) {

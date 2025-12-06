@@ -142,10 +142,27 @@ public class DOM_data_storage {
         }*/
     }
 
-    public AmenityData[] getAmenities(Double bboxtlx, Double bboxtly,
+    public List<AmenityData> getAmenities(String amenity_type, Double bboxtlx, Double bboxtly,
                                       Double bboxbrx, Double bboxbry, Double pointx, Double pointy, Double pointd, Integer take, Integer skip)
     {
         MapLogger.backendLogAmenitiesRequest();
+
+        if (take == null || take <= 0)
+        {
+            take = 50;
+        }
+
+        if (skip == null || skip < 0)
+        {
+            skip = 0;
+        }
+
+        boolean all_amenity_types = false;
+
+        if (amenity_type == null || amenity_type.isEmpty())
+        {
+            all_amenity_types = true;
+        }
 
         boolean has_box_parameters   = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
         boolean has_point_parameters = (pointx   != null || pointy   != null || pointd   != null);
@@ -211,13 +228,18 @@ public class DOM_data_storage {
 
             boolean keep = true;
 
-            if (is_box_valid)
+            if (is_box_valid && !all_amenity_types)
             {
                 keep = localGeom.intersects(bboxLocal);
             }
-            else if (is_point_valid)
+            else if (is_point_valid && !all_amenity_types)
             {
                 keep = (localGeom.distance(pointLocal) <= pointd);
+            }
+
+            if(!all_amenity_types)
+            {
+                keep = (amenity_type.equals(localGeom.getGeometryType()));
             }
 
             if (keep)
@@ -226,17 +248,14 @@ public class DOM_data_storage {
             }
         }
 
-        int from = (skip == null || skip < 0) ? 0 : skip;
-        int to   = (take == null || take <= 0) ? filtered.size() : Math.min(filtered.size(), from + take);
+        int to   = (take == null || take <= 0) ? filtered.size() : Math.min(filtered.size(), skip + take);
 
-        if (from >= filtered.size())
+        if (skip >= filtered.size())
         {
-            return new AmenityData[0];
+            return filtered;
         }
 
-        List<AmenityData> final_amenity_data_list = filtered.subList(from, to);
-
-        return final_amenity_data_list.toArray(new AmenityData[0]);
+        return filtered.subList(skip, to);
     }
 
     public RoadData[] getRoads(String roadType, Double bboxtlx, Double bboxtly,

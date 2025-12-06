@@ -53,7 +53,7 @@ public class DOM_data_storage {
     static {
         try {
             SOURCE_CRS = CRS.decode("EPSG:4326", true);
-            TARGET_CRS = CRS.decode("EPSG:31256");
+            TARGET_CRS = CRS.decode("EPSG:0");
             TRANSFORM_TO_LOCAL = CRS.findMathTransform(SOURCE_CRS, TARGET_CRS, true);
         } catch (Exception e) {
             throw new RuntimeException("Failed to initialize CRS transform", e);

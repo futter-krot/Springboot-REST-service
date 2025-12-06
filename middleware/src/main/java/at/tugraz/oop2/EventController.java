@@ -3,6 +3,7 @@ package at.tugraz.oop2;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Empty;
+import io.grpc.StatusRuntimeException;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.geojson.GeoJsonReader;
 import org.locationtech.jts.io.geojson.GeoJsonWriter;
@@ -396,53 +397,47 @@ public class EventController {
     }
 
 
-    @PutMapping("amenities/{id}/reviews/{reviewId}")
-    public ResponseEntity<LoadReview> putReview(@PathVariable long id, @PathVariable long reviewId, @RequestBody LoadReview review) {
-        if(id <= 0 || reviewId <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
-        AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
-        Review grpc_reviews = null;
-        try {
-            Amenity grpc_amenity = grpcClient.getAmenity(request);
-            validationRules(grpc_amenity);
+    @PutMapping("/amenities/{id}/reviews/{reviewId}")
+    public ResponseEntity<LoadReview> putReview(@PathVariable long id, @PathVariable long reviewId,
+                                                @RequestBody LoadReview review) {
+        if (id <= 0 || reviewId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID");
+        }
+        if (review.getUserName() == null || review.getUserName().isBlank() ||
+                review.getComment() == null || review.getComment().isBlank() ||
+                review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
+        }
+        UpdateReviewRequest request = UpdateReviewRequest.newBuilder()
+                .setAmenityId(id)
+                .setReviewId(reviewId)
+                .setUserName(review.getUserName())
+                .setComment(review.getComment())
+                .setStars(review.getStars())
+                .build();
 
-        } catch (Exception e) {
-            checkAmenityValid(id);
-        }
         try {
-            ReviewRequest request_rev = ReviewRequest.newBuilder().
-                    setAmenityId(id).
-                    setReviewId(reviewId).
-                    build();
-            grpc_reviews = grpcClient.getReview(request_rev);
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "review not found");
-        }
-        UpdateReviewRequest request_rev = UpdateReviewRequest.newBuilder().
-                setAmenityId(id).
-                setReviewId(reviewId).
-                build();
-        Review review_grpc = grpcClient.patchReview(request_rev);
-        if (review.getUserName() == null || review.getUserName().isBlank()|| review.getComment() == null
-                || review.getStars() == null || review.getComment().isBlank()
-                || review.getStars() <= 0 || review.getStars() > 5) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid review !");
-        }
-        request_rev = UpdateReviewRequest.newBuilder().
-                setAmenityId(id).
-                setReviewId(reviewId).
-                setUserName(review.getUserName()).
-                setComment(review.getComment()).
-                setStars(review.getStars()).
-                build();
-        review_grpc = grpcClient.putReview(request_rev);
-        LoadReview loadreview = new LoadReview(reviewId,
-                review_grpc.getUserName(),
-                review_grpc.getComment(),
-                review_grpc.getStars(),
-                review_grpc.getDate());
-        return ResponseEntity.status(200).body(loadreview);
+            Review grpcResponse = grpcClient.putReview(request);
 
+            LoadReview responseDto = new LoadReview(
+                    grpcResponse.getReviewId(),
+                    grpcResponse.getUserName(),
+                    grpcResponse.getComment(),
+                    grpcResponse.getStars(),
+                    grpcResponse.getDate()
+            );
+
+            return ResponseEntity.ok(responseDto);
+
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            } else if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            } else {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Intern. Backend Error");
+            }
+        }
     }
 
     @DeleteMapping("/amenities/{id}/reviews")

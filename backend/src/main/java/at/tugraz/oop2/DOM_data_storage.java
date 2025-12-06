@@ -119,27 +119,27 @@ public class DOM_data_storage {
 
     public void processRelations(List<Relation> relations)
     {
-//        for (Relation relation : relations)
-//        {
-//            Geometry geom = relation.getGeometry();
-//
-//            if (geom == null || geom.isEmpty())
-//            {
-//                continue;
-//            }
-//
-//            OsmElement osmElement = new OsmElement(
-//                    relation.getId(),
-//                    relation.getTags().get("name"),
-//                    geom,
-//                    relation.getTags(),
-//                    ELEMENT_TYPE.RELATION
-//            );
-//
-//            UniformElement uniformElement = new UniformElement(osmElement);
-//
-//            checkIfContains(uniformElement);
-//        }
+        for (Relation relation : relations)
+        {
+            Geometry geom = relation.getGeometry();
+
+            if (geom == null || geom.isEmpty())
+            {
+                continue;
+            }
+
+            OsmElement osmElement = new OsmElement(
+                    relation.getId(),
+                    relation.getTags().get("name"),
+                    geom,
+                    relation.getTags(),
+                    ELEMENT_TYPE.RELATION
+            );
+
+            UniformElement uniformElement = new UniformElement(osmElement);
+
+            checkIfContains(uniformElement);
+        }
     }
 
     public List<AmenityData> getAmenities(String amenity_type, Double bboxtlx, Double bboxtly,

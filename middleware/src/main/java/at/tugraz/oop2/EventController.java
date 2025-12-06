@@ -73,12 +73,15 @@ public class EventController {
             ObjectMapper mapper = new ObjectMapper();
             TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
             Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
+            ((Map<String, Object>) ((Map<String, Object>) geom_map.get("crs")).get("properties"))
+                    .put("name", "EPSG:0");
 
             amenity = new AmenityClass(grpc_amenity.getName(),
                     grpc_amenity.getId(),
                     geom_map,
                     grpc_amenity.getTagsMap(),
                     grpc_amenity.getType());
+
         } catch (Exception e) {
 
             try {

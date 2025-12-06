@@ -71,15 +71,12 @@ public class EventController {
             GeoJsonWriter geom_writer = new GeoJsonWriter();
             String geoJson = geom_writer.write(grpc_geom);
             ObjectMapper mapper = new ObjectMapper();
-            TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
-            };
+            TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
             Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
-            Map<String, Object> converted_geom_json = new HashMap<>();
-            converted_geom_json.put("geom", geom_map);
 
             amenity = new AmenityClass(grpc_amenity.getName(),
                     grpc_amenity.getId(),
-                    converted_geom_json,
+                    geom_map,
                     grpc_amenity.getTagsMap(),
                     grpc_amenity.getType());
         } catch (Exception e) {
@@ -115,12 +112,11 @@ public class EventController {
             TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
             };
             Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
-            Map<String, Object> converted_geom_json = new HashMap<>();
-            converted_geom_json.put("geom", geom_map);
+
             List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
             road = new RoadClass(grpc_road.getName(),
                     grpc_road.getId(),
-                    converted_geom_json,
+                    geom_map,
                     grpc_road.getTagsMap(),
                     grpc_road.getType(),
                     mockdata);
@@ -154,7 +150,8 @@ public class EventController {
         GetAmenitiesRequest request;
         List<RoadClass> roads = new ArrayList<>();
         if (tlx != null && tly != null && brx != null && bry != null) {
-            boundingBox = BoundingBox.newBuilder().setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
+            boundingBox = BoundingBox.newBuilder().
+                    setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
             request = GetAmenitiesRequest.newBuilder().setAmenityType(type).setTake(take).setSkip(skip).setBbox(boundingBox).build();
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
@@ -172,13 +169,12 @@ public class EventController {
                     ObjectMapper mapper = new ObjectMapper();
                     TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
                     Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
-                    Map<String, Object> converted_geom_json = new HashMap<>();
-                    converted_geom_json.put("geom", geom_map);
+
                     validationRules(r);
                     List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
                     RoadClass road = new RoadClass(r.getName(),
                             r.getId(),
-                            converted_geom_json,
+                            geom_map,
                             r.getTagsMap(),
                             r.getType(),
                             mockdata);
@@ -232,7 +228,6 @@ public class EventController {
         GetAmenitiesRequest request;
         List<AmenityClass> amenities = new ArrayList<>();
 
-
         if ((tlx != null && tly != null && brx != null && bry != null && px == null && py == null && pd == null)) {
             checkPoints(tlx, tly, brx, bry);
             boundingBox = BoundingBox.newBuilder().setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
@@ -243,11 +238,11 @@ public class EventController {
             radiusPoint = RadiusPoint.newBuilder().setPointX(px).setPointY(py).setPointD(pd).build();
             request = GetAmenitiesRequest.newBuilder().setAmenityType(type).setTake(take).setSkip(skip).setPoint(radiusPoint).build();
         } else {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid endpoints");
         }
-
+        GetAmenitiesResponse grpc_amenities = grpcClient.getAmenities(request);
         try {
-            GetAmenitiesResponse grpc_amenities = grpcClient.getAmenities(request);
+
             for (Amenity a : grpc_amenities.getAmenitiesList()) {
                 if (a != null) {
                     GeoJsonReader geom_reader = new GeoJsonReader();
@@ -259,13 +254,12 @@ public class EventController {
                     TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
                     };
                     Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
-                    Map<String, Object> converted_geom_json = new HashMap<>();
-                    converted_geom_json.put("geom", geom_map);
+
                     validationRules(a);
 
                     AmenityClass amenity = new AmenityClass(a.getName(),
                             a.getId(),
-                            converted_geom_json,
+                            geom_map,
                             a.getTagsMap(),
                             a.getType());
                     amenities.add(amenity);
@@ -546,6 +540,33 @@ public class EventController {
 
         return ResponseEntity.status(200).body(loadreview);
     }
+
+/*
+@GetMapping("/amenities/ranking")
+    public ResponseEntity<List<RankingClass>> getRanking( @RequestParam(name = "type", required = false) String type,
+                                                          @RequestParam(name = "x", required = false) Double x,
+                                                          @RequestParam(name = "y", required = false ) Double y,
+                                                          @RequestParam(name = "rankingOrder", required = false) String rankingOrder) {
+
+        List<RankingClass> rankings = new ArrayList<>();
+        RankingRequest request = RankingRequest.newBuilder().setAmenityType(type).setRankingOrder(rankingOrder).setPointX(x).setPointY(y).build();
+
+        RankingResponse ranking = grpcClient.getRanking(request);
+
+            for (RankedAmenity r : ranking.getRankedAmenitiesList()) {
+                if (r != null) {
+                    System.out.println("counter");
+                        RankingClass ranking_list = new RankingClass(
+                                r.getOverallScore());
+                    rankings.add(ranking_list);
+                }
+            }
+      /*  } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+        }
+
+     return ResponseEntity.status(200).body(rankings);
+    }*/
 }
 
 

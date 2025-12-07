@@ -6,6 +6,9 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public class RankingScore {
-    AmenityData amenity;
     double score;
+    double distance;
+    long amenityId;
+    double average_stars;
+    int review_count;
 }

@@ -92,8 +92,11 @@ message RankingRequest {
 }
 
 message RankedAmenity {
-  Amenity amenity = 1;
-  double overall_score = 2;
+  double overall_score = 1;
+  double average_stars = 2;
+  int32 review_count = 3;
+  double distance = 4;
+  int64 amenity_id = 5;
 }
 
 message RankingResponse {

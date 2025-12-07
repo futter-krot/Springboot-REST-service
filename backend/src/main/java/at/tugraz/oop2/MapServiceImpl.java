@@ -554,19 +554,13 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             List<RankedAmenity> protoResults = new ArrayList<>();
 
             for (RankingScore c : rankings) {
-                String geoJson = GeoJsonConverter.geometryToString(c.amenity.getGeometry());
-
-                Amenity protoAmenity = Amenity.newBuilder()
-                        .setId(c.amenity.getId())
-                        .setName(c.amenity.getName() != null ? c.amenity.getName() : "")
-                        .putAllTags(c.amenity.getTags())
-                        .setType(c.amenity.getTags().get("amenity"))
-                        .setGeojson(geoJson)
-                        .build();
 
                 protoResults.add(RankedAmenity.newBuilder()
-                        .setAmenity(protoAmenity)
-                        .setOverallScore(c.score)
+                        .setAmenityId(c.getAmenityId())
+                        .setOverallScore(c.getScore())
+                        .setDistance(c.getDistance())
+                        .setAverageStars(c.getAverage_stars())
+                        .setReviewCount(c.getReview_count())
                         .build());
             }
 

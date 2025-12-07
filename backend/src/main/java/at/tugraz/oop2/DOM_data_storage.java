@@ -591,7 +591,8 @@ public class DOM_data_storage {
             double maxDist = 2000.0;
             double normDist = Math.max(0, 1 - (distanceMeters / maxDist));
             double score = (normStars * 0.7) + (normDist * 0.3);
-            candidates.add(new RankingScore(amenity, score));
+            candidates.add(new RankingScore(score, distanceMeters, amenity.getId(), avgStars,
+                    getReviewsSafe(amenity.getId()).size()));
         }
 
         Comparator<RankingScore> comparator = Comparator.comparingDouble(RankingScore::getScore);

@@ -144,17 +144,17 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             }
 
             BoundingBox b = request.getBbox();
-            RoadData[] matching_roads = dom_data_storage.getRoads(request.getRoadType(), b.getTlX(), b.getTlY(),
+            List<RoadData> matching_roads = dom_data_storage.getRoads(request.getRoadType(), b.getTlX(), b.getTlY(),
                     b.getBrX(), b.getBrY());
 
-            if (matching_roads == null) matching_roads = new RoadData[0];
-            long totalResults = matching_roads.length;
+            //if (matching_roads == null) matching_roads = new RoadData[0];
+            long totalResults = matching_roads.size();
 
             int skip = request.getSkip();
             int take = request.getTake();
             if (take <= 0) take = 50;
 
-            List<RoadData> filtered_roads = Arrays.stream(matching_roads)
+            List<RoadData> filtered_roads = matching_roads.stream()
                     .sorted(Comparator.comparingLong(RoadData::getId))
                     .skip(skip)
                     .limit(take)

@@ -238,7 +238,7 @@ public class DOM_data_storage {
         return filtered;
     }
 
-    public RoadData[] getRoads(String roadType, Double bboxtlx, Double bboxtly,
+    public List<RoadData> getRoads(String roadType, Double bboxtlx, Double bboxtly,
                                Double bboxbrx, Double bboxbry)
     {
         MapLogger.backendLogRoadsRequest();
@@ -280,7 +280,7 @@ public class DOM_data_storage {
 
         filtered_roads.sort(Comparator.comparingLong(RoadData::getId));
 
-        return filtered_roads.toArray(new RoadData[0]);
+        return filtered_roads;
     }
 
     public AmenityData getAmenityById(Long id)

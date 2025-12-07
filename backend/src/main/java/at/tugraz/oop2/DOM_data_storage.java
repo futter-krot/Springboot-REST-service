@@ -147,19 +147,9 @@ public class DOM_data_storage {
 
     public List<AmenityData> getAmenities(String amenity_type, Double bboxtlx, Double bboxtly,
                                       Double bboxbrx, Double bboxbry, Double pointx, Double pointy,
-                                          Double pointd, Integer take, Integer skip)
+                                          Double pointd)
     {
         MapLogger.backendLogAmenitiesRequest();
-
-        if (take == null || take <= 0)
-        {
-            take = 50;
-        }
-
-        if (skip == null || skip < 0)
-        {
-            skip = 0;
-        }
 
         boolean all_amenity_types = (amenity_type != null && !amenity_type.isEmpty());
 
@@ -215,50 +205,41 @@ public class DOM_data_storage {
             pointLocal = pointToLocal(pointx, pointy);
         }
 
+        boolean filterByType = (amenity_type != null && !amenity_type.isEmpty());
+
         List<AmenityData> filtered = new ArrayList<>();
 
-        for (AmenityData amenity : idAmenityData.values())
-        {
+        for (AmenityData amenity : idAmenityData.values()) {
+            if (filterByType) {
+                String typeTag = amenity.getTags().get("amenity");
+                if (typeTag == null || !typeTag.equals(amenity_type)) {
+                    continue;
+                }
+            }
+
             Geometry geom = amenity.getGeometry();
             if (geom == null) continue;
 
             Geometry localGeom = toLocal(geom);
             if (localGeom == null) continue;
 
-            boolean keep = true;
-
-            if (is_box_valid)
-            {
-                keep = localGeom.intersects(bboxLocal);
+            if (is_box_valid) {
+                if (!localGeom.intersects(bboxLocal)) {
+                    continue;
+                }
+            } else if (is_point_valid) {
+                if (localGeom.distance(pointLocal) > pointd) {
+                    continue;
+                }
             }
-            else if (is_point_valid)
-            {
-                keep = (localGeom.distance(pointLocal) <= pointd);
-            }
-
-            if(all_amenity_types)
-            {
-                keep = (amenity_type.equals(amenity.getTags().get("amenity")));
-            }
-
-            if (keep)
-            {
-                filtered.add(amenity);
-            }
+            filtered.add(amenity);
         }
 
-        int to   = Math.min(filtered.size(), skip + take);
-
-        if (skip >= filtered.size())
-        {
-            return filtered;
-        }
-
-        return filtered.subList(skip, to);
+        return filtered;
     }
 
     public RoadData[] getRoads(String roadType, Double bboxtlx, Double bboxtly,
-                               Double bboxbrx, Double bboxbry,Integer take, Integer skip)
+                               Double bboxbrx, Double bboxbry)
     {
         MapLogger.backendLogRoadsRequest();
 
@@ -299,12 +280,7 @@ public class DOM_data_storage {
 
         filtered_roads.sort(Comparator.comparingLong(RoadData::getId));
 
-        int from = (skip == null || skip < 0) ? 0 : skip;
-        int limit = (take == null || take <= 0) ? 50 : take;
-        int to = Math.min(filtered_roads.size(), from + limit);
-        if (from >= filtered_roads.size()) return new RoadData[0];
-
-        return filtered_roads.subList(from, to).toArray(new RoadData[0]);
+        return filtered_roads.toArray(new RoadData[0]);
     }
 
     public AmenityData getAmenityById(Long id)

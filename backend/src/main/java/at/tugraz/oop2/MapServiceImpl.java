@@ -5,7 +5,10 @@ import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import org.locationtech.jts.geom.Geometry;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
@@ -139,9 +142,22 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             if (!request.hasBbox()) {
                 throw  new IllegalArgumentException("Bbox is required");
             }
+
             BoundingBox b = request.getBbox();
-            RoadData[] filtered_roads = dom_data_storage.getRoads(request.getRoadType(), b.getTlX(), b.getTlY(),
-                    b.getBrX(), b.getBrY(), request.getTake(), request.getSkip());
+            RoadData[] matching_roads = dom_data_storage.getRoads(request.getRoadType(), b.getTlX(), b.getTlY(),
+                    b.getBrX(), b.getBrY());
+
+            if (matching_roads == null) matching_roads = new RoadData[0];
+            long totalResults = matching_roads.length;
+
+            int skip = request.getSkip();
+            int take = request.getTake();
+            if (take <= 0) take = 50;
+
+            List<RoadData> filtered_roads = Arrays.stream(matching_roads)
+                    .skip(skip)
+                    .limit(take)
+                    .toList();
 
             List<Road> grpc_roads = new ArrayList<>();
 
@@ -168,7 +184,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             responseObserver.onNext(GetRoadsResponse.newBuilder()
                     .addAllRoads(grpc_roads)
-                    .setTotalResults(filtered_roads.length)
+                    .setTotalResults(totalResults)
                     .setSkip(request.getSkip())
                     .setTake(request.getTake())
                     .build());
@@ -276,16 +292,24 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                 py = p.getPointY();
                 pd = p.getPointD();
             }
-            BoundingBox b = request.getBbox();
-            RadiusPoint p = request.getPoint();
+
             String type = request.getAmenityType();
-            List<AmenityData> filtered_amenities = dom_data_storage.getAmenities(
+            List<AmenityData> matching_amenities = dom_data_storage.getAmenities(
                     type,
                     tlx, tly, brx, bry,
-                    px, py, pd,
-                    request.getTake(), request.getSkip()
+                    px, py, pd
             );
+            int total = matching_amenities.size();
 
+            int skip = request.getSkip();
+            int take = request.getTake();
+            if (take <= 0) take = 50;
+
+            List<AmenityData> filtered_amenities = matching_amenities.stream()
+                    .sorted(Comparator.comparingLong(AmenityData::getId))
+                    .skip(skip)
+                    .limit(take)
+                    .toList();
 
             List<Amenity> grpc_amenities = new ArrayList<>();
 
@@ -302,9 +326,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             }
             responseObserver.onNext(GetAmenitiesResponse.newBuilder()
                     .addAllAmenities(grpc_amenities)
-                    .setTotalResults(filtered_amenities.size())
-                    .setSkip(request.getSkip())
-                    .setTake(request.getTake())
+                    .setTotalResults(total)
+                    .setSkip(skip)
+                    .setTake(take)
                     .build());
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {

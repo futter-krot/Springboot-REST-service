@@ -144,6 +144,7 @@ public class EventController {
     {
         BoundingBox boundingBox = null;
         GetRoadsRequest request;
+        int total_results = 0;
         List<RoadClass> roads = new ArrayList<>();
         if (tlx != null && tly != null && brx != null && bry != null) {
             boundingBox = BoundingBox.newBuilder().
@@ -155,6 +156,7 @@ public class EventController {
 
         try {
             GetRoadsResponse grpc_roads = grpcClient.getRoads(request);
+            total_results = Math.toIntExact(grpc_roads.getTotalResults());
             for (Road r : grpc_roads.getRoadsList()) {
                 if (r != null) {
                     GeoJsonReader geom_reader = new GeoJsonReader();
@@ -192,7 +194,7 @@ public class EventController {
         }
         Map<String, Integer> paging = Map.of(
                 "take", take,
-                "total", roads.size(),
+                "total", total_results,
                 "skip", skip
         );
         Response response = new Response(roads, paging);
@@ -230,45 +232,43 @@ public class EventController {
         BoundingBox boundingBox = null;
         RadiusPoint radiusPoint = null;
         GetAmenitiesRequest request;
-        List<AmenityClass> amenities = new ArrayList<>();
+
+        String safeType = (type == null) ? "" : type;
 
         if ((tlx != null && tly != null && brx != null && bry != null && px == null && py == null && pd == null)) {
             checkPoints(tlx, tly, brx, bry);
             boundingBox = BoundingBox.newBuilder().setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
-            request = GetAmenitiesRequest.newBuilder().setAmenityType(type).setTake(take).setSkip(skip).setBbox(boundingBox).build();
+            request = GetAmenitiesRequest.newBuilder().setAmenityType(safeType).setTake(take).setSkip(skip).setBbox(boundingBox).build();
 
         } else if (tlx == null && tly == null && brx == null && bry == null && px != null && py != null && pd != null) {
-
             radiusPoint = RadiusPoint.newBuilder().setPointX(px).setPointY(py).setPointD(pd).build();
-            request = GetAmenitiesRequest.newBuilder().setAmenityType(type).setTake(take).setSkip(skip).setPoint(radiusPoint).build();
+            request = GetAmenitiesRequest.newBuilder().setAmenityType(safeType).setTake(take).setSkip(skip).setPoint(radiusPoint).build();
         } else {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid endpoints");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
         }
+
+        List<AmenityClass> amenities = new ArrayList<>();
+        long totalResults = 0;
 
         try {
             GetAmenitiesResponse grpc_amenities = grpcClient.getAmenities(request);
+            totalResults = grpc_amenities.getTotalResults();
+
+            ObjectMapper mapper = new ObjectMapper();
+
             for (Amenity a : grpc_amenities.getAmenitiesList()) {
                 if (a != null) {
-                    GeoJsonReader geom_reader = new GeoJsonReader();
-                    Geometry grpc_geom = geom_reader.read(a.getGeojson());
-                    GeoJsonWriter geom_writer = new GeoJsonWriter();
-                    String geoJson = geom_writer.write(grpc_geom);
-
-                    ObjectMapper mapper = new ObjectMapper();
-                    TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
-                    };
-                    Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
-
-                    validationRules(a);
+                    TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
+                    Map<String, Object> geom_map = mapper.readValue(a.getGeojson(), ref_geom);
+                    Map<String, Object> converted_geom_json = new HashMap<>();
+                    converted_geom_json.put("geom", geom_map);
 
                     AmenityClass amenity = new AmenityClass(a.getName(),
                             a.getId(),
-                            geom_map,
+                            converted_geom_json,
                             a.getTagsMap(),
                             a.getType());
                     amenities.add(amenity);
-                } else {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
                 }
             }
         } catch (io.grpc.StatusRuntimeException e) {
@@ -285,12 +285,11 @@ public class EventController {
 
         Map<String, Integer> paging = Map.of(
                 "take", take,
-                "total", amenities.size(),
+                "total", (int) totalResults,
                 "skip", skip
         );
         Response response = new Response(amenities, paging);
         return ResponseEntity.ok(response);
-
     }
 
     @PostMapping("/amenities/{id}/reviews")

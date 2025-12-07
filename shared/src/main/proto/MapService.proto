@@ -40,6 +40,7 @@ message Road {
   map<string, string> tags = 3;
   string geojson = 4;
   string type = 5;
+  repeated int64 child_ids = 6;
 }
 
 message RoadRequest {

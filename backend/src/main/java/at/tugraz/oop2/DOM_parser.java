@@ -142,9 +142,11 @@ public class DOM_parser
                     continue;
                 }
 
+                long[] way_node_refs_array = way_node_refs.stream().mapToLong(l -> l).toArray();
+
                 String geom_type = coordsFormAPolygon(way_coord_pairs) ? "Polygon" : "LineString";
                 Geometry way_geometry_jts = geomToJTS(geom_type, way_coord_pairs, 4326);
-                Way new_way = new Way(way_id, way_node_refs, way_tags, way_geometry_jts, way_type);
+                Way new_way = new Way(way_id, way_node_refs_array, way_tags, way_geometry_jts, way_type);
                 ways.add(new_way);
                 waysById.put(way_id, new_way);
             }

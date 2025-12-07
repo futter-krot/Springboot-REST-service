@@ -111,13 +111,13 @@ public class EventController {
             };
             Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
 
-            List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
+//            List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
             road = new RoadClass(grpc_road.getName(),
                     grpc_road.getId(),
                     geom_map,
                     grpc_road.getTagsMap(),
                     grpc_road.getType(),
-                    mockdata);
+                    grpc_road.getChildIdsList());
         } catch (io.grpc.StatusRuntimeException e) {
             if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
@@ -143,19 +143,19 @@ public class EventController {
                                               @RequestParam(name = "skip", required = false, defaultValue = "0") Integer skip)
     {
         BoundingBox boundingBox = null;
-        GetAmenitiesRequest request;
+        GetRoadsRequest request;
         List<RoadClass> roads = new ArrayList<>();
         if (tlx != null && tly != null && brx != null && bry != null) {
             boundingBox = BoundingBox.newBuilder().
                     setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
-            request = GetAmenitiesRequest.newBuilder().setAmenityType(type).setTake(take).setSkip(skip).setBbox(boundingBox).build();
+            request = GetRoadsRequest.newBuilder().setRoadType(type).setTake(take).setSkip(skip).setBbox(boundingBox).build();
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
         }
 
         try {
-            GetAmenitiesResponse grpc_amenities = grpcClient.getAmenities(request);
-            for (Amenity r : grpc_amenities.getAmenitiesList()) {
+            GetRoadsResponse grpc_roads = grpcClient.getRoads(request);
+            for (Road r : grpc_roads.getRoadsList()) {
                 if (r != null) {
                     GeoJsonReader geom_reader = new GeoJsonReader();
                     Geometry grpc_geom = geom_reader.read(r.getGeojson());
@@ -166,14 +166,14 @@ public class EventController {
                     TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
                     Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
 
-                    validationRules(r);
-                    List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
+//                    validationRules(r);
+//                    List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
                     RoadClass road = new RoadClass(r.getName(),
                             r.getId(),
                             geom_map,
                             r.getTagsMap(),
                             r.getType(),
-                            mockdata);
+                            r.getChildIdsList());
                     roads.add(road);
                 } else {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");

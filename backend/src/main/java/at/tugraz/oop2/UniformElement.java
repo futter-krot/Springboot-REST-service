@@ -25,4 +25,6 @@ public class UniformElement implements RoadData, AmenityData {
     public String getHighwayType() {
         return osmElement.getTags().get("highway");
     }
+    @Override
+    public long[] getChildIds() { return osmElement.getNodeRefs(); }
 }

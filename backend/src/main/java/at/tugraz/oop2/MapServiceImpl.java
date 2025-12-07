@@ -58,23 +58,31 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getRoad(RoadRequest request, StreamObserver<Road> responseObserver) {
         try {
-            RoadData located_road = dom_data_storage.getRoadById(request.getId());
+            RoadData road = dom_data_storage.getRoadById(request.getId());
 
-            if (located_road == null) {
+            if (road == null) {
                 responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
                 return;
             }
 
-            Geometry geometry = located_road.getGeometry();
+            Geometry geometry = road.getGeometry();
             String geojson = GeoJsonConverter.geometryToString(geometry);
 
-            Road response = Road.newBuilder()
-                    .setId(located_road.getId())
-                    .setName(located_road.getName() != null ? located_road.getName() : "")
-                    .setType(located_road.getHighwayType())
-                    .setGeojson(geojson)
-                    .putAllTags(located_road.getTags())
-                    .build();
+            Road.Builder roadBuilder = Road.newBuilder()
+                    .setId(road.getId())
+                    .setName(road.getName() != null ? road.getName() : "")
+                    .setType(road.getHighwayType())
+                    .setGeojson(GeoJsonConverter.geometryToString(road.getGeometry()))
+                    .putAllTags(road.getTags());
+
+            long[] childIds = road.getChildIds();
+            if (childIds != null) {
+                for (long id : childIds) {
+                    roadBuilder.addChildIds(id);
+                }
+            }
+
+            Road response = roadBuilder.build();
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
@@ -139,13 +147,21 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             for (RoadData road : filtered_roads) {
 
-                Road response = Road.newBuilder()
+                Road.Builder roadBuilder = Road.newBuilder()
                         .setId(road.getId())
                         .setName(road.getName() != null ? road.getName() : "")
                         .setType(road.getHighwayType())
                         .setGeojson(GeoJsonConverter.geometryToString(road.getGeometry()))
-                        .putAllTags(road.getTags())
-                        .build();
+                        .putAllTags(road.getTags());
+
+                long[] childIds = road.getChildIds();
+                if (childIds != null) {
+                    for (long id : childIds) {
+                        roadBuilder.addChildIds(id);
+                    }
+                }
+
+                Road response = roadBuilder.build();
 
                 grpc_roads.add(response);
             }

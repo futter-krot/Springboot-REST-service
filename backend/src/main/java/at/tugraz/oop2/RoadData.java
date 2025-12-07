@@ -10,4 +10,5 @@ public interface RoadData {
     Geometry getGeometry();
     Map<String, String> getTags();
     String getHighwayType();
+    long[] getChildIds();
 }

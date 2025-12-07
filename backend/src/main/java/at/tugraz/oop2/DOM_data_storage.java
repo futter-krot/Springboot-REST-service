@@ -91,7 +91,8 @@ public class DOM_data_storage {
                     node.getTags().get("name"),
                     node.getGeometry(),
                     node.getTags(),
-                    ELEMENT_TYPE.NODE
+                    ELEMENT_TYPE.NODE,
+                    null
             );
 
             UniformElement uniformElement = new UniformElement(OSMElement);
@@ -108,7 +109,8 @@ public class DOM_data_storage {
                     way.getTags().get("name"),
                     way.getJTS(),
                     way.getTags(),
-                    ELEMENT_TYPE.WAY
+                    ELEMENT_TYPE.WAY,
+                    way.getNode_refs()
             );
 
             UniformElement uniformElement = new UniformElement(OSMElement);
@@ -133,7 +135,8 @@ public class DOM_data_storage {
                     relation.getTags().get("name"),
                     geom,
                     relation.getTags(),
-                    ELEMENT_TYPE.RELATION
+                    ELEMENT_TYPE.RELATION,
+                    null
             );
 
             UniformElement uniformElement = new UniformElement(osmElement);
@@ -143,7 +146,8 @@ public class DOM_data_storage {
     }
 
     public List<AmenityData> getAmenities(String amenity_type, Double bboxtlx, Double bboxtly,
-                                      Double bboxbrx, Double bboxbry, Double pointx, Double pointy, Double pointd, Integer take, Integer skip)
+                                      Double bboxbrx, Double bboxbry, Double pointx, Double pointy,
+                                          Double pointd, Integer take, Integer skip)
     {
         MapLogger.backendLogAmenitiesRequest();
 
@@ -353,33 +357,27 @@ public class DOM_data_storage {
         return road;
     }
 
-    public boolean valid_bbox(Double bboxtlx, Double bboxtly, Double bboxbrx, Double bboxbry)
-    {
-        if(bboxbrx == null && bboxbry == null && bboxtlx == null && bboxtly == null)
-        {
+    public boolean valid_bbox(Double bboxtlx, Double bboxtly, Double bboxbrx, Double bboxbry) {
+        if (bboxbrx == null && bboxbry == null && bboxtlx == null && bboxtly == null) {
             return true;
         }
 
-        //since above the case where every thing is null is already handled
-        //this if-clause can only be true if there is at least one valid number
-        //but something else is still null. This case is invalid --> return false
-        if(bboxbrx == null || bboxbry == null || bboxtlx == null || bboxtly == null)
-        {
+        if (bboxbrx == null || bboxbry == null || bboxtlx == null || bboxtly == null) {
             return false;
         }
 
-        if(bboxbrx > 180 || bboxbrx < -180 || bboxtlx > 180 || bboxtlx < -180)
-        {
+        if (bboxtlx < -180 || bboxtlx > 180 || bboxbrx < -180 || bboxbrx > 180) {
+            return false;
+        }
+        if (bboxtly < -90 || bboxtly > 90 || bboxbry < -90 || bboxbry > 90) {
             return false;
         }
 
-        if(bboxbry > 90 || bboxbry < -90 || bboxtly > 90 || bboxtly < -90)
-        {
+        if (bboxtlx >= bboxbrx) {
             return false;
         }
 
-        if(!(bboxtlx < bboxbrx) || !(bboxtly < bboxbry))
-        {
+        if (bboxtly <= bboxbry) {
             return false;
         }
 
@@ -545,7 +543,8 @@ public class DOM_data_storage {
 
         for (Review_ r : reviews) {
             if (r.getReview_id() > reviewID) {
-                throw new IllegalArgumentException("Bad Request: Cannot create Review ID " + reviewID + " because larger ID " + r.getReview_id() + " exists.");
+                throw new IllegalArgumentException("Bad Request: Cannot create Review ID " + reviewID +
+                        " because larger ID " + r.getReview_id() + " exists.");
             }
         }
 

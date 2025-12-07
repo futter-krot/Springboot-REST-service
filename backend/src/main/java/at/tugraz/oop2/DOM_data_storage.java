@@ -251,10 +251,15 @@ public class DOM_data_storage {
         }
 
         Geometry local_bbox = null;
-        if (has_bbox)
-        {
-            local_bbox = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
+        try {
+            if (has_bbox)
+            {
+                local_bbox = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Error creating BBOX: " + e.getMessage());
         }
+
 
         List<RoadData> filtered_roads = new ArrayList<>();
 
@@ -265,20 +270,23 @@ public class DOM_data_storage {
                 String rt = road.getTags().get("highway");
                 if (rt == null || !rt.equals(roadType)) continue;
             }
+            try {
+                Geometry g = road.getGeometry();
+                if (g == null) continue;
+                Geometry localG = toLocal(g);
+                if (localG == null) continue;
 
-            Geometry g = road.getGeometry();
-            if (g == null) continue;
-            Geometry localG = toLocal(g);
+                if (has_bbox && !localG.intersects(local_bbox)) {
+                    continue;
+                }
 
-            if (has_bbox && !localG.intersects(local_bbox))
-            {
+                filtered_roads.add(road);
+            } catch (Exception e) {
                 continue;
             }
-
-            filtered_roads.add(road);
         }
 
-        filtered_roads.sort(Comparator.comparingLong(RoadData::getId));
+//        filtered_roads.sort(Comparator.comparingLong(RoadData::getId));
 
         return filtered_roads;
     }
@@ -367,14 +375,13 @@ public class DOM_data_storage {
             return null;
         }
 
-
         try
         {
             return JTS.transform(geometry, TRANSFORM_TO_LOCAL);
         }
-        catch (TransformException e)
+        catch (Exception e)
         {
-            throw new RuntimeException("Error transforming geometry", e);
+            return null;
         }
     }
 

@@ -140,7 +140,8 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 //
 //            filtered_roads = filtered_roads.stream().skip(skip).limit(take).collect(Collectors.toList());
             if (!request.hasBbox()) {
-                throw  new IllegalArgumentException("Bbox is required");
+                responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Bbox is required").asRuntimeException());
+                return;
             }
 
             BoundingBox b = request.getBbox();
@@ -163,24 +164,28 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             List<Road> grpc_roads = new ArrayList<>();
 
             for (RoadData road : filtered_roads) {
+                try {
 
-                Road.Builder roadBuilder = Road.newBuilder()
-                        .setId(road.getId())
-                        .setName(road.getName() != null ? road.getName() : "")
-                        .setType(road.getHighwayType())
-                        .setGeojson(GeoJsonConverter.geometryToString(road.getGeometry()))
-                        .putAllTags(road.getTags());
+                    Road.Builder roadBuilder = Road.newBuilder()
+                            .setId(road.getId())
+                            .setName(road.getName() != null ? road.getName() : "")
+                            .setType(road.getHighwayType())
+                            .setGeojson(GeoJsonConverter.geometryToString(road.getGeometry()))
+                            .putAllTags(road.getTags());
 
-                long[] childIds = road.getChildIds();
-                if (childIds != null) {
-                    for (long id : childIds) {
-                        roadBuilder.addChildIds(id);
+                    long[] childIds = road.getChildIds();
+                    if (childIds != null) {
+                        for (long id : childIds) {
+                            roadBuilder.addChildIds(id);
+                        }
                     }
+
+                    Road response = roadBuilder.build();
+
+                    grpc_roads.add(response);
+                } catch (Exception e) {
+                    continue;
                 }
-
-                Road response = roadBuilder.build();
-
-                grpc_roads.add(response);
             }
 
             responseObserver.onNext(GetRoadsResponse.newBuilder()
@@ -195,6 +200,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
         } catch (IllegalArgumentException e) {
             responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
+            e.printStackTrace();
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
     }

@@ -142,6 +142,8 @@ public class EventController {
                                               @RequestParam(name = "take", required = false) Integer take,
                                               @RequestParam(name = "skip", required = false, defaultValue = "0") Integer skip)
     {
+        String safeType = (type == null) ? "" : type;
+        int safeTake = (take == null) ? 50 : take;
         BoundingBox boundingBox = null;
         GetRoadsRequest request;
         int total_results = 0;
@@ -149,7 +151,8 @@ public class EventController {
         if (tlx != null && tly != null && brx != null && bry != null) {
             boundingBox = BoundingBox.newBuilder().
                     setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
-            request = GetRoadsRequest.newBuilder().setRoadType(type).setTake(take).setSkip(skip).setBbox(boundingBox).build();
+            request = GetRoadsRequest.newBuilder().setRoadType(safeType).setTake(safeTake).setSkip(skip)
+                    .setBbox(boundingBox).build();
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
         }
@@ -157,16 +160,24 @@ public class EventController {
         try {
             GetRoadsResponse grpc_roads = grpcClient.getRoads(request);
             total_results = Math.toIntExact(grpc_roads.getTotalResults());
+            ObjectMapper mapper = new ObjectMapper();
             for (Road r : grpc_roads.getRoadsList()) {
                 if (r != null) {
-                    GeoJsonReader geom_reader = new GeoJsonReader();
-                    Geometry grpc_geom = geom_reader.read(r.getGeojson());
-                    GeoJsonWriter geom_writer = new GeoJsonWriter();
-                    String geoJson = geom_writer.write(grpc_geom);
+//                    GeoJsonReader geom_reader = new GeoJsonReader();
+//                    Geometry grpc_geom = geom_reader.read(r.getGeojson());
+//                    GeoJsonWriter geom_writer = new GeoJsonWriter();
+//                    String geoJson = geom_writer.write(grpc_geom);
 
-                    ObjectMapper mapper = new ObjectMapper();
+
                     TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
-                    Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
+                    String geostring = r.getGeojson();
+                    Map<String, Object> geom_map;
+
+                    if (geostring == null || geostring.isEmpty()) {
+                        geom_map = new HashMap<>();
+                    } else {
+                        geom_map = mapper.readValue(geostring, ref_geom);
+                    }
 
 //                    validationRules(r);
 //                    List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
@@ -234,11 +245,12 @@ public class EventController {
         GetAmenitiesRequest request;
 
         String safeType = (type == null) ? "" : type;
+        int safeTake = (take == null) ? 50 : take;
 
         if ((tlx != null && tly != null && brx != null && bry != null && px == null && py == null && pd == null)) {
             checkPoints(tlx, tly, brx, bry);
             boundingBox = BoundingBox.newBuilder().setTlX(tlx).setTlY(tly).setBrX(brx).setBrY(bry).build();
-            request = GetAmenitiesRequest.newBuilder().setAmenityType(safeType).setTake(take).setSkip(skip).setBbox(boundingBox).build();
+            request = GetAmenitiesRequest.newBuilder().setAmenityType(safeType).setTake(safeTake).setSkip(skip).setBbox(boundingBox).build();
 
         } else if (tlx == null && tly == null && brx == null && bry == null && px != null && py != null && pd != null) {
             radiusPoint = RadiusPoint.newBuilder().setPointX(px).setPointY(py).setPointD(pd).build();

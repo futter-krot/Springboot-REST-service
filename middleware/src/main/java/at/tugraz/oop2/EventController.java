@@ -193,9 +193,9 @@ public class EventController {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
         Map<String, Integer> paging = Map.of(
+                "skip", skip,
                 "take", take,
-                "total", total_results,
-                "skip", skip
+                "total", total_results
         );
         Response response = new Response(roads, paging);
         return ResponseEntity.ok(response);

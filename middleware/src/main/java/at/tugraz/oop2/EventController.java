@@ -556,20 +556,31 @@ public class EventController {
                                                           @RequestParam(name = "rankingOrder", required = false) String rankingOrder) {
 
         List<RankingClass> rankings = new ArrayList<>();
-        RankingRequest request = RankingRequest.newBuilder().setAmenityType(type).setRankingOrder(rankingOrder).setPointX(x).setPointY(y).build();
-
+        RankingRequest request = RankingRequest.newBuilder()
+                .setAmenityType(type)
+                .setRankingOrder(rankingOrder)
+                .setPointX(x)
+                .setPointY(y).build();
+    try {
         RankingResponse ranking = grpcClient.getRanking(request);
-
-            for (RankedAmenity r : ranking.getRankedAmenitiesList()) {
-                if (r != null) {
-                    System.out.println("counter");
-                        RankingClass ranking_list = new RankingClass(
-                                r.getOverallScore());
-                    rankings.add(ranking_list);
-                }
+        for (RankedAmenityResponse r : ranking.getRankedAmenityResponseList()) {
+            if (r != null) {
+                RankingClass ranking_list = new RankingClass(
+                        r.getOverallScore(),
+                        r.getAverageStars(),
+                        r.getReviewCount(),
+                        r.getDistance(),
+                        r.getAmenity().getId());
+                rankings.add(ranking_list);
             }
-      /*  } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+        }
+    }
+            catch (io.grpc.StatusRuntimeException e) {
+        if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            } else {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Intern. Backend Error");
+            }
         }
 
      return ResponseEntity.status(200).body(rankings);

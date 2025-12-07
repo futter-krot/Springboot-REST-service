@@ -548,11 +548,11 @@ public class EventController {
         }
     }
 
-/*
+
 @GetMapping("/amenities/ranking")
-    public ResponseEntity<List<RankingClass>> getRanking( @RequestParam(name = "type", required = false) String type,
-                                                          @RequestParam(name = "x", required = false) Double x,
-                                                          @RequestParam(name = "y", required = false ) Double y,
+    public ResponseEntity<List<RankingClass>> getRanking( @RequestParam(name = "type", required = true) String type,
+                                                          @RequestParam(name = "x", required = true) Double x,
+                                                          @RequestParam(name = "y", required = true ) Double y,
                                                           @RequestParam(name = "rankingOrder", required = false) String rankingOrder) {
 
         List<RankingClass> rankings = new ArrayList<>();
@@ -563,20 +563,22 @@ public class EventController {
                 .setPointY(y).build();
     try {
         RankingResponse ranking = grpcClient.getRanking(request);
-        for (RankedAmenityResponse r : ranking.getRankedAmenityResponseList()) {
+        for (RankedAmenity r : ranking.getRankedAmenitiesList()) {
             if (r != null) {
                 RankingClass ranking_list = new RankingClass(
                         r.getOverallScore(),
                         r.getAverageStars(),
                         r.getReviewCount(),
                         r.getDistance(),
-                        r.getAmenity().getId());
+                        r.getAmenityId());
                 rankings.add(ranking_list);
             }
         }
     }
             catch (io.grpc.StatusRuntimeException e) {
-        if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+                } else if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             } else {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Intern. Backend Error");
@@ -584,7 +586,7 @@ public class EventController {
         }
 
      return ResponseEntity.status(200).body(rankings);
-    }*/
+    }
 }
 
 

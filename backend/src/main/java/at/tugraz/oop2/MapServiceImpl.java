@@ -155,6 +155,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             if (take <= 0) take = 50;
 
             List<RoadData> filtered_roads = Arrays.stream(matching_roads)
+                    .sorted(Comparator.comparingLong(RoadData::getId))
                     .skip(skip)
                     .limit(take)
                     .toList();

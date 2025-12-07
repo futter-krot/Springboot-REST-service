@@ -43,7 +43,7 @@ public class EventController {
     private final MapServiceGrpc.MapServiceBlockingStub grpcClient;
 
     public void validationRules(Amenity amenity) {
-        Map<String, String> tags = amenity.getTags();
+        Map<String, String> tags = amenity.getTagsMap();
         if (tags.containsKey("type")) {
             List<String> sustenance = new ArrayList<>();
             sustenance.add("bar");
@@ -80,19 +80,16 @@ public class EventController {
                     grpc_amenity.getTagsMap(),
                     grpc_amenity.getType());
 
-        } catch (Exception e) {
-
-            try {
-                RoadRequest request_test = RoadRequest.newBuilder().setId(id).build();
-                grpc_test = grpcClient.getRoad(request_test);
-            } catch (Exception e2) {
-                if (grpc_test == null) {
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "not found");
-                }
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
-            if (grpc_test != null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "is not a amenity!");
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
             }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
         return ResponseEntity.ok(amenity);
     }
@@ -121,18 +118,16 @@ public class EventController {
                     grpc_road.getTagsMap(),
                     grpc_road.getType(),
                     mockdata);
-        } catch (Exception e) {
-            try {
-                AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
-                grpc_test = grpcClient.getAmenity(request_test);
-            } catch (Exception e2) {
-                if (grpc_test == null) {
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "not found");
-                }
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
-            if (grpc_test != null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "is not a road!");
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
             }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
         return ResponseEntity.ok(road);
     }
@@ -184,8 +179,16 @@ public class EventController {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
                 }
             }
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
         } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
         Map<String, Integer> paging = Map.of(
                 "take", take,
@@ -241,9 +244,9 @@ public class EventController {
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid endpoints");
         }
-        GetAmenitiesResponse grpc_amenities = grpcClient.getAmenities(request);
-        try {
 
+        try {
+            GetAmenitiesResponse grpc_amenities = grpcClient.getAmenities(request);
             for (Amenity a : grpc_amenities.getAmenitiesList()) {
                 if (a != null) {
                     GeoJsonReader geom_reader = new GeoJsonReader();
@@ -268,9 +271,18 @@ public class EventController {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
                 }
             }
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
         } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
+
         Map<String, Integer> paging = Map.of(
                 "take", take,
                 "total", amenities.size(),
@@ -289,8 +301,16 @@ public class EventController {
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
             validationRules(grpc_amenity);
-        } catch (Exception e) {
-            checkAmenityValid(id);
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
         if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName() == null || review.getComment() == null ||
          review.getUserName().isBlank() || review.getComment().isBlank())
@@ -313,13 +333,16 @@ public class EventController {
         try {
             RoadRequest request_test = RoadRequest.newBuilder().setId(id).build();
             grpc_test = grpcClient.getRoad(request_test);
-        } catch (Exception e2) {
-            if (grpc_test == null) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "not found");
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
-        }
-        if (grpc_test != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "is not an amenity!");
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
     }
 
@@ -486,60 +509,44 @@ public class EventController {
 
     @PatchMapping("/amenities/{id}/reviews/{reviewId}")
     public ResponseEntity<LoadReview> patchReview(@PathVariable long id, @PathVariable long reviewId, @RequestBody LoadReview review) {
-        if(id <= 0 || reviewId <= 0 ) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
-        AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
-        GetReviewsResponse grpc_reviews = null;
+        if (id <= 0 || reviewId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID");
+        }
+        if (review.getUserName() == null || review.getUserName().isBlank() ||
+                review.getComment() == null || review.getComment().isBlank() ||
+                review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
+        }
+        UpdateReviewRequest request = UpdateReviewRequest.newBuilder()
+                .setAmenityId(id)
+                .setReviewId(reviewId)
+                .setUserName(review.getUserName())
+                .setComment(review.getComment())
+                .setStars(review.getStars())
+                .build();
+
         try {
-            Amenity grpc_amenity = grpcClient.getAmenity(request);
-            validationRules(grpc_amenity);
-        } catch (Exception e) {
-            checkAmenityValid(id);
-        }
-        try {
-            ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
-            grpc_reviews = grpcClient.getReviews(request_rev);
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "review not found");
-        }
+            Review grpcResponse = grpcClient.patchReview(request);
 
-        UpdateReviewRequest request_rev = UpdateReviewRequest.newBuilder().
-                setAmenityId(id).
-                setReviewId(reviewId).
-                build();
-        Review review_grpc = grpcClient.patchReview(request_rev);
-        String userName = review_grpc.getUserName();
-        String reviewComment = review_grpc.getComment();
-        Integer stars = review_grpc.getStars();
+            LoadReview responseDto = new LoadReview(
+                    grpcResponse.getReviewId(),
+                    grpcResponse.getUserName(),
+                    grpcResponse.getComment(),
+                    grpcResponse.getStars(),
+                    grpcResponse.getDate()
+            );
 
-        if (review.getUserName() != null) {
-            userName = review.getUserName();
-            if(review.getUserName().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invaild review");
-        }
-        if (review.getComment() != null) {
-            reviewComment = review.getComment();
-            if(review.getComment().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invaild review");
-        }
-        if (review.getStars() != null ) {
-            stars = review.getStars();
-            if(stars <= 0 || stars > 5) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invaild review");
-        }
-        request_rev = UpdateReviewRequest.newBuilder().
-                setAmenityId(id).
-                setReviewId(reviewId).
-                setUserName(userName).
-                setComment(reviewComment).
-                setStars(stars).
-                build();
+            return ResponseEntity.ok(responseDto);
 
-        review_grpc = grpcClient.patchReview(request_rev);
-        LoadReview loadreview = new LoadReview(review_grpc.getReviewId(),
-                review_grpc.getUserName(),
-                review_grpc.getComment(),
-                review_grpc.getStars(),
-                review_grpc.getDate());
-
-        return ResponseEntity.status(200).body(loadreview);
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            } else if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            } else {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Intern. Backend Error");
+            }
+        }
     }
 
 /*

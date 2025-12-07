@@ -18,4 +18,5 @@ public class OsmElement {
     Geometry geometry;
     Map<String, String> tags;
     ELEMENT_TYPE elementType;
+//    long[] nodeRefs;
 }

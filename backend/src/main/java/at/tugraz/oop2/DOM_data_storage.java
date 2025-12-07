@@ -157,12 +157,7 @@ public class DOM_data_storage {
             skip = 0;
         }
 
-        boolean all_amenity_types = false;
-
-        if (amenity_type == null || amenity_type.isEmpty())
-        {
-            all_amenity_types = true;
-        }
+        boolean all_amenity_types = (amenity_type != null && !amenity_type.isEmpty());
 
         boolean has_box_parameters   = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
         boolean has_point_parameters = (pointx   != null || pointy   != null || pointd   != null);
@@ -228,18 +223,18 @@ public class DOM_data_storage {
 
             boolean keep = true;
 
-            if (is_box_valid && !all_amenity_types)
+            if (is_box_valid)
             {
                 keep = localGeom.intersects(bboxLocal);
             }
-            else if (is_point_valid && !all_amenity_types)
+            else if (is_point_valid)
             {
                 keep = (localGeom.distance(pointLocal) <= pointd);
             }
 
-            if(!all_amenity_types)
+            if(all_amenity_types)
             {
-                keep = (amenity_type.equals(localGeom.getGeometryType()));
+                keep = (amenity_type.equals(amenity.getTags().get("amenity")));
             }
 
             if (keep)
@@ -248,7 +243,7 @@ public class DOM_data_storage {
             }
         }
 
-        int to   = (take == null || take <= 0) ? filtered.size() : Math.min(filtered.size(), skip + take);
+        int to   = Math.min(filtered.size(), skip + take);
 
         if (skip >= filtered.size())
         {

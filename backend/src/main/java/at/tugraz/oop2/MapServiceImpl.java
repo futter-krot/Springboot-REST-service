@@ -47,9 +47,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -70,7 +70,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             Road response = Road.newBuilder()
                     .setId(located_road.getId())
-                    .setName(located_road.getName())
+                    .setName(located_road.getName() != null ? located_road.getName() : "")
                     .setType(located_road.getHighwayType())
                     .setGeojson(geojson)
                     .putAllTags(located_road.getTags())
@@ -79,9 +79,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -128,6 +128,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 //            }
 //
 //            filtered_roads = filtered_roads.stream().skip(skip).limit(take).collect(Collectors.toList());
+            if (!request.hasBbox()) {
+                throw  new IllegalArgumentException("Bbox is required");
+            }
             BoundingBox b = request.getBbox();
             RoadData[] filtered_roads = dom_data_storage.getRoads(request.getRoadType(), b.getTlX(), b.getTlY(),
                     b.getBrX(), b.getBrY(), request.getTake(), request.getSkip());
@@ -138,7 +141,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
                 Road response = Road.newBuilder()
                         .setId(road.getId())
-                        .setName(road.getName())
+                        .setName(road.getName() != null ? road.getName() : "")
                         .setType(road.getHighwayType())
                         .setGeojson(GeoJsonConverter.geometryToString(road.getGeometry()))
                         .putAllTags(road.getTags())
@@ -155,9 +158,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                     .build());
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -239,10 +242,33 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 //            }
 //
 //            filtered_amenities = filtered_amenities.stream().skip(skip).limit(take).collect(Collectors.toList());
+
+            Double tlx = null, tly = null, brx = null, bry = null;
+            Double px = null, py = null, pd = null;
+
+            if (request.hasBbox()) {
+                BoundingBox b = request.getBbox();
+                tlx = b.getTlX();
+                tly = b.getTlY();
+                brx = b.getBrX();
+                bry = b.getBrY();
+            }
+
+            if (request.hasPoint()) {
+                RadiusPoint p = request.getPoint();
+                px = p.getPointX();
+                py = p.getPointY();
+                pd = p.getPointD();
+            }
             BoundingBox b = request.getBbox();
             RadiusPoint p = request.getPoint();
-            List<AmenityData> filtered_amenities = dom_data_storage.getAmenities(request.getAmenityType(), b.getTlX(), b.getTlY(),
-                    b.getBrX(), b.getBrY(), p.getPointX(), p.getPointY(), p.getPointD(), request.getTake(), request.getSkip());
+            String type = request.getAmenityType();
+            List<AmenityData> filtered_amenities = dom_data_storage.getAmenities(
+                    type,
+                    tlx, tly, brx, bry,
+                    px, py, pd,
+                    request.getTake(), request.getSkip()
+            );
 
 
             List<Amenity> grpc_amenities = new ArrayList<>();
@@ -251,7 +277,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
                 Amenity response = Amenity.newBuilder()
                         .setId(amenity.getId())
-                        .setName(amenity.getName())
+                        .setName(amenity.getName() != null ? amenity.getName() : "")
                         .setType(amenity.getAmenityType())
                         .setGeojson(GeoJsonConverter.geometryToString(amenity.getGeometry()))
                         .putAllTags(amenity.getTags())
@@ -266,9 +292,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                     .build());
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -297,9 +323,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -324,9 +350,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -362,9 +388,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onCompleted();
 
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -398,9 +424,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -431,9 +457,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -451,9 +477,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(Empty.getDefaultInstance());
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -471,9 +497,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(Empty.getDefaultInstance());
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
@@ -510,9 +536,9 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
-            responseObserver.onError(Status.NOT_FOUND.asRuntimeException());
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }

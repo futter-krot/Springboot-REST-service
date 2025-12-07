@@ -151,7 +151,7 @@ public class DOM_data_storage {
     {
         MapLogger.backendLogAmenitiesRequest();
 
-        boolean all_amenity_types = (amenity_type != null && !amenity_type.isEmpty());
+        //boolean all_amenity_types = (amenity_type != null && !amenity_type.isEmpty());
 
         boolean has_box_parameters   = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
         boolean has_point_parameters = (pointx   != null || pointy   != null || pointd   != null);
@@ -262,8 +262,8 @@ public class DOM_data_storage {
         {
             if (roadType != null && !roadType.isEmpty())
             {
-                String hw = road.getTags().get("highway");
-                if (hw == null || !hw.equals(roadType)) continue;
+                String rt = road.getTags().get("highway");
+                if (rt == null || !rt.equals(roadType)) continue;
             }
 
             Geometry g = road.getGeometry();
@@ -556,6 +556,12 @@ public class DOM_data_storage {
         if (!types.contains(type)) {
             throw new IllegalArgumentException("Bad Request: type not found");
         }
+
+        if (px < -180 || px > 180 || py < -90 || py > 90)
+        {
+            throw new IllegalArgumentException("Bad Request: Missing/invalid point parameters");
+        }
+
 
         //Geometry p = pointToLocal(px, py);
         Geometry userLoc = pointToLocal(px, py);

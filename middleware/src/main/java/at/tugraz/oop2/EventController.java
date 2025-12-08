@@ -313,9 +313,10 @@ public class EventController {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
             validationRules(grpc_amenity);
         } catch (io.grpc.StatusRuntimeException e) {
-            RoadRequest request_road = RoadRequest.newBuilder().setId(id).build();
+           /* RoadRequest request_road = RoadRequest.newBuilder().setId(id).build();
             Road grpc_roads = grpcClient.getRoad(request_road);
-            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT || grpc_roads != null) {
+            || grpc_roads != null*/
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
             if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {

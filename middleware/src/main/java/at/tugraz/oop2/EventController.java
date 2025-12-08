@@ -254,7 +254,7 @@ public class EventController {
 
         } else if (tlx == null && tly == null && brx == null && bry == null && px != null && py != null && pd != null) {
             radiusPoint = RadiusPoint.newBuilder().setPointX(px).setPointY(py).setPointD(pd).build();
-            request = GetAmenitiesRequest.newBuilder().setAmenityType(safeType).setTake(take).setSkip(skip).setPoint(radiusPoint).build();
+            request = GetAmenitiesRequest.newBuilder().setAmenityType(safeType).setTake(safeTake).setSkip(skip).setPoint(radiusPoint).build();
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
         }
@@ -296,7 +296,7 @@ public class EventController {
         }
 
         Map<String, Integer> paging = Map.of(
-                "take", take,
+                "take", safeTake,
                 "total", (int) totalResults,
                 "skip", skip
         );

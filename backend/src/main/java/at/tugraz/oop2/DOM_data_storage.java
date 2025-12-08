@@ -178,6 +178,11 @@ public class DOM_data_storage {
             throw new IllegalArgumentException("Bad Request: Not a valid BBOX");
         }
 
+        if(is_box_valid && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
+        {
+            throw new IllegalArgumentException("Bad Request: Not a valid BBOX");
+        }
+
         if(is_point_valid)
         {
             if(pointx < -180 || pointx > 180)

@@ -407,11 +407,16 @@ public class DOM_parser
                 }
             }
 
-            if (!polygons.isEmpty())
+            /*if (!polygons.isEmpty())
             {
                 MultiPolygon mp = factory.createMultiPolygon(polygons.toArray(new Polygon[0]));
                 return factory.createGeometryCollection(new Geometry[]{ mp });
+            }*/
+            if (!polygons.isEmpty())
+            {
+                return factory.createMultiPolygon(polygons.toArray(new Polygon[0]));
             }
+
         }
 
         return factory.createGeometryCollection(memberGeometries.toArray(new Geometry[0]));

@@ -408,6 +408,9 @@ public class EventController {
         try {
             ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
             grpc_reviews = grpcClient.getReviews(request_rev);
+            if(grpc_reviews == null|| grpc_reviews.getReviewsList().isEmpty()) {
+                throw new StatusRuntimeException( Status.INVALID_ARGUMENT);
+            }
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
         }
@@ -537,22 +540,52 @@ public class EventController {
         if (id <= 0 || reviewId <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID");
         }
-        if (review.getUserName() == null || review.getUserName().isBlank() ||
-                review.getComment() == null || review.getComment().isBlank() ||
-                review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
+        Review grpc_review = null;
+
+        try {
+            ReviewRequest  request_rev = ReviewRequest.newBuilder().
+                    setAmenityId(id).
+                    setReviewId(reviewId).
+                    build();
+                grpc_review = grpcClient.getReview(request_rev);
+        }
+        catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            } else if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            } else {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Intern. Backend Error");
+            }
+        }
+
+        String userName = grpc_review.getUserName();
+        String reviewComment = grpc_review.getComment();
+        Integer stars = grpc_review.getStars();
+
+        if (review.getUserName() != null) {
+            userName = review.getUserName();
+        }
+        if (review.getComment() != null) {
+            reviewComment = review.getComment();
+        }
+        if (review.getStars() != null) {
+            stars = review.getStars();
+        }
+        if ((review.getUserName() != null && review.getUserName().isBlank())||
+                (review.getComment() != null && review.getComment().isBlank()) ||
+                ((stars != null && (stars < 1 || stars > 5)))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
         }
         UpdateReviewRequest request = UpdateReviewRequest.newBuilder()
                 .setAmenityId(id)
                 .setReviewId(reviewId)
-                .setUserName(review.getUserName())
-                .setComment(review.getComment())
-                .setStars(review.getStars())
+                .setUserName(userName)
+                .setComment(reviewComment)
+                .setStars(stars)
                 .build();
-
         try {
             Review grpcResponse = grpcClient.patchReview(request);
-
             LoadReview responseDto = new LoadReview(
                     grpcResponse.getReviewId(),
                     grpcResponse.getUserName(),

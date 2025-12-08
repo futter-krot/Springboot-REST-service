@@ -408,9 +408,9 @@ public class EventController {
         try {
             ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
             grpc_reviews = grpcClient.getReviews(request_rev);
-            if(grpc_reviews == null|| grpc_reviews.getReviewsList().isEmpty()) {
+           /* if(grpc_reviews == null|| grpc_reviews.getReviewsList().isEmpty()) {
                 throw new StatusRuntimeException( Status.INVALID_ARGUMENT);
-            }
+            }*/
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
         }
@@ -574,7 +574,7 @@ public class EventController {
         }
         if ((review.getUserName() != null && review.getUserName().isBlank())||
                 (review.getComment() != null && review.getComment().isBlank()) ||
-                ((stars != null && (stars < 1 || stars > 5)))) {
+                ((review.getStars()  != null && (review.getStars() < 1 || review.getStars() > 5)))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
         }
         UpdateReviewRequest request = UpdateReviewRequest.newBuilder()

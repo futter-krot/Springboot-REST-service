@@ -334,7 +334,21 @@ public class EventController {
                 setStars(review.getStars()).
                 build();
 
-        Review review_grpc = grpcClient.createReview(request_rev);
+        Review review_grpc = null;
+        try {
+            review_grpc = grpcClient.createReview(request_rev);
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
+        }
+
         review.setId(review_grpc.getReviewId());
         return ResponseEntity.status(201).body(review);
     }
@@ -524,7 +538,15 @@ public class EventController {
                 grpcClient.deleteReviews(request_rev);
 
             } catch (io.grpc.StatusRuntimeException e) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
+                if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+                }
+                if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+                }
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+            } catch (Exception ex) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
             }
         }
         return ResponseEntity.status(200).body(null);
@@ -563,7 +585,20 @@ public class EventController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
         }
 
-        grpcClient.deleteReview(request_rev);
+        try {
+            grpcClient.deleteReview(request_rev);
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
+        }
+
         return ResponseEntity.status(200).body(null);
     }
 
@@ -631,13 +666,15 @@ public class EventController {
             return ResponseEntity.ok(responseDto);
 
         } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }
             if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
-            } else if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
-            } else {
-                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Intern. Backend Error");
             }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
     }
 
@@ -669,13 +706,15 @@ public class EventController {
             }
         }
         catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }
             if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
-            } else if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
-            } else {
-                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Intern. Backend Error");
             }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
 
         return ResponseEntity.status(200).body(rankings);

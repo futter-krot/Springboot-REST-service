@@ -144,8 +144,28 @@ public class DOM_parser
 
                 long[] way_node_refs_array = way_node_refs.stream().mapToLong(l -> l).toArray();
 
-                String geom_type = coordsFormAPolygon(way_coord_pairs) ? "Polygon" : "LineString";
+                //String geom_type = coordsFormAPolygon(way_coord_pairs) ? "Polygon" : "LineString";
+                //Geometry way_geometry_jts = geomToJTS(geom_type, way_coord_pairs, 4326);
+
+                //Map<String,String> way_tags = extractTagsFromElement(new_way_data);
+                //String way_type = way_tags.get("highway");
+
+
+                // Test Area
+                boolean isRoad = way_tags.containsKey("highway");
+                boolean isArea = "yes".equals(way_tags.get("area"));
+
+                String geom_type;
+                if (isRoad && !isArea) {
+                    geom_type = "LineString";
+                } else {
+                    geom_type = coordsFormAPolygon(way_coord_pairs) ? "Polygon" : "LineString";
+                }
+                // End of Test Area
+
                 Geometry way_geometry_jts = geomToJTS(geom_type, way_coord_pairs, 4326);
+
+
                 Way new_way = new Way(way_id, way_node_refs_array, way_tags, way_geometry_jts, way_type);
                 ways.add(new_way);
                 waysById.put(way_id, new_way);

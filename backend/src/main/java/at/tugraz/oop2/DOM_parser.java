@@ -153,10 +153,9 @@ public class DOM_parser
 
                 // Test Area
                 boolean isRoad = way_tags.containsKey("highway");
-                boolean isArea = "yes".equals(way_tags.get("area"));
 
                 String geom_type;
-                if (isRoad && !isArea) {
+                if (isRoad) {
                     geom_type = "LineString";
                 } else {
                     geom_type = coordsFormAPolygon(way_coord_pairs) ? "Polygon" : "LineString";

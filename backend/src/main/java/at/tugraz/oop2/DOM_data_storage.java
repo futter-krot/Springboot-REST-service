@@ -245,10 +245,10 @@ public class DOM_data_storage {
 
         boolean has_bbox = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
 
-        if(!has_bbox)
+        /*if(!has_bbox)
         {
             throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
-        }
+        }*/
 
         if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
         {

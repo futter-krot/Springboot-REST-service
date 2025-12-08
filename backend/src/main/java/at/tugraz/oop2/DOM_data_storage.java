@@ -173,7 +173,7 @@ public class DOM_data_storage {
             throw new IllegalArgumentException("Bad Request: Not a valid POINT");
         }
 
-        if(is_box_valid && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
+        if(has_box_parameters && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
         {
             throw new IllegalArgumentException("Bad Request: Not a valid BBOX");
         }

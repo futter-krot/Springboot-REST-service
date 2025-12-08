@@ -328,7 +328,7 @@ public class DOM_parser
 
                 case "Polygon":
                     Polygon poly = factory.createPolygon();
-                    if(usable_coordinates.length > 1 && coordsFormAPolygon(unfinished_coordinates))
+                    if(usable_coordinates.length > 0 && coordsFormAPolygon(unfinished_coordinates))
                     {
                         LinearRing lr = factory.createLinearRing(usable_coordinates);
                         poly = factory.createPolygon(lr, null);

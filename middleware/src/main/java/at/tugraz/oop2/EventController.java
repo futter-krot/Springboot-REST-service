@@ -253,6 +253,15 @@ public class EventController {
             request = GetAmenitiesRequest.newBuilder().setAmenityType(safeType).setTake(safeTake).setSkip(skip).setBbox(boundingBox).build();
 
         } else if (tlx == null && tly == null && brx == null && bry == null && px != null && py != null && pd != null) {
+            if(pd < 0)
+            {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid Radius");
+            }
+
+            if(px > 180 || px < -180 || py > 90 || py < -90)
+            {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid Radius");
+            }
             radiusPoint = RadiusPoint.newBuilder().setPointX(px).setPointY(py).setPointD(pd).build();
             request = GetAmenitiesRequest.newBuilder().setAmenityType(safeType).setTake(safeTake).setSkip(skip).setPoint(radiusPoint).build();
         } else {

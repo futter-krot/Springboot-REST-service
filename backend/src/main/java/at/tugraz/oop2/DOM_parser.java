@@ -147,9 +147,6 @@ public class DOM_parser
                 //String geom_type = coordsFormAPolygon(way_coord_pairs) ? "Polygon" : "LineString";
                 //Geometry way_geometry_jts = geomToJTS(geom_type, way_coord_pairs, 4326);
 
-                //Map<String,String> way_tags = extractTagsFromElement(new_way_data);
-                //String way_type = way_tags.get("highway");
-
 
                 // Test Area
                 boolean isRoad = way_tags.containsKey("highway");
@@ -287,7 +284,7 @@ public class DOM_parser
 
     private boolean coordsFormAPolygon(List<List<Double>> coordinates)
     {
-        if(coordinates.size() <= 2)
+        if(coordinates.size() <= 3)
         {
             return false;
         }

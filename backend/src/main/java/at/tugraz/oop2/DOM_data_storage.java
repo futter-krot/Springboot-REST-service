@@ -410,8 +410,6 @@ public class DOM_data_storage {
         return toLocal(new_p);
     }
 
-//    long ID_counter = 0;
-
     private void validateAmenityId(Long amenityID)
     {
         if (idRoadData.containsKey(amenityID)) {

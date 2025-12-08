@@ -3,6 +3,7 @@ package at.tugraz.oop2;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Empty;
+import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.geojson.GeoJsonReader;
@@ -313,7 +314,9 @@ public class EventController {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
             validationRules(grpc_amenity);
         } catch (io.grpc.StatusRuntimeException e) {
-            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+           RoadRequest request_road = RoadRequest.newBuilder().setId(id).build();
+            Road grpc_roads = grpcClient.getRoad(request_road);
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT || grpc_roads != null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
             if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
@@ -344,7 +347,11 @@ public class EventController {
         try {
             RoadRequest request_test = RoadRequest.newBuilder().setId(id).build();
             grpc_test = grpcClient.getRoad(request_test);
+            if (grpc_test != null) {
+                throw new StatusRuntimeException( Status.INVALID_ARGUMENT.withDescription("Wrong entity"));
+            }
         } catch (io.grpc.StatusRuntimeException e) {
+
             if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
@@ -480,8 +487,10 @@ public class EventController {
                 Amenity grpc_amenity = grpcClient.getAmenity(request);
                 validationRules(grpc_amenity);
             } catch (Exception e) {
+
                 checkAmenityValid(id);
             }
+        Review review = null;
             try {
                 ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
                 grpcClient.deleteReviews(request_rev);
@@ -504,16 +513,20 @@ public class EventController {
         } catch (Exception e) {
             checkAmenityValid(id);
         }
+        Review review = null;
         try {
              request_rev = ReviewRequest.newBuilder().
                     setAmenityId(id).
                     setReviewId(reviewId).
                     build();
+            review = grpcClient.getReview(request_rev);
+            grpcClient.deleteReview(request_rev);
 
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "review not found");
+          } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
         }
-        grpcClient.deleteReview(request_rev);
+
+
         return ResponseEntity.status(200).body(null);
     }
 

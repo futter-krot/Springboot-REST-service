@@ -370,6 +370,14 @@ public class DOM_parser
                 }
                 else
                 {
+                    if ("multipolygon".equals(relationType))
+                    {
+                        String role = single_member.getRole();
+                        if ("inner".equals(role))
+                        {
+                            continue;
+                        }
+                    }
                     memberGeometries.add(member_geometry);
                 }
             }

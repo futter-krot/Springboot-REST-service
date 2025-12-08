@@ -276,7 +276,7 @@ public class DOM_data_storage {
                 Geometry localG = toLocal(g);
                 if (localG == null) continue;
 
-                if (/*has_bbox &&*/ !localG.intersects(local_bbox)) {
+                if (has_bbox && !localG.intersects(local_bbox)) {
                     continue;
                 }
 

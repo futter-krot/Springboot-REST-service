@@ -221,7 +221,7 @@ public class EventController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid bounding box");
         }
         if (tlx < -180 || tlx > 180 || tly < -90 || tly > 90 || brx < -180 || brx > 180
-                || bry < 0 || bry > 90) {
+                || bry < -90 || bry > 90) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid bounding box");
 
         }

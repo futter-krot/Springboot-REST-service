@@ -437,14 +437,14 @@ public class EventController {
         } catch (io.grpc.StatusRuntimeException e) {
             checkAmenityValid(id);
 
-            /*if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+           /* if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
             if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
             }
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-        */} catch (Exception ex) {
+       */ } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
         try {
@@ -531,6 +531,7 @@ public class EventController {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
+
     }
 
     @DeleteMapping("/amenities/{id}/reviews")
@@ -544,6 +545,9 @@ public class EventController {
                 Amenity grpc_amenity = grpcClient.getAmenity(request);
 //                validationRules(grpc_amenity);
             } catch (io.grpc.StatusRuntimeException e) {
+                checkAmenityValid(id);
+            }
+        /*
                 if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
                 }
@@ -553,7 +557,7 @@ public class EventController {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
             } catch (Exception ex) {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-            }
+            }*/
             GetReviewsResponse grpc_review = null;
             try {
                 ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
@@ -562,8 +566,8 @@ public class EventController {
                    grpcClient.deleteReviews(request_rev);
                }
 
-
             } catch (io.grpc.StatusRuntimeException e) {
+
                 if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
                 }
@@ -588,14 +592,15 @@ public class EventController {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
 //            validationRules(grpc_amenity);
         } catch (io.grpc.StatusRuntimeException e) {
-            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+            checkAmenityValid(id);
+          /*  if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
             if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
             }
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-        } catch (Exception ex) {
+        */} catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
         Review grpc_review = null;
@@ -634,6 +639,7 @@ public class EventController {
         if (id <= 0 || reviewId <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID");
         }
+        //checkAmenityValid(id);
         Review grpc_review = null;
 
         try {

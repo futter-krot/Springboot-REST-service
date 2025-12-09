@@ -34,7 +34,6 @@ public class DOM_data_storage {
     @Getter
     private final Map<Long, List<Review_>>   idReview = new HashMap<>();
     private final Map<Long, Ranking> idRanking = new HashMap<>();
-    private long deletelastId = 0;
 
     private static final CoordinateReferenceSystem SOURCE_CRS;
     private static final CoordinateReferenceSystem TARGET_CRS;
@@ -462,10 +461,7 @@ public class DOM_data_storage {
                 nextId = r.getReview_id() + 1;
             }
         }
-        if(nextId <= deletelastId) {
-            nextId = deletelastId + 1;
-            deletelastId = 0;
-        }
+
         LocalDate today = LocalDate.now();
         String formatted = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
@@ -492,44 +488,21 @@ public class DOM_data_storage {
     public void deleteReview(long amenityID, long reviewID) {
         List<Review_> reviews = getReviews(amenityID);
 
-
-        long nextId = 0;
-        for (Review_ r : reviews) {
-            if (r.getReview_id() > nextId) {
-                nextId = r.getReview_id();
-            }
-        }
-        if (reviewID == nextId) {
-            deletelastId = nextId;
-        }
-
         Iterator<Review_> it = reviews.iterator();
         while (it.hasNext()) {
             Review_ review = it.next();
             if (review.getReview_id() == reviewID) {
                 it.remove();
-                break;
-
+                return;
             }
         }
     }
 
     public void deleteReviews(long amenityID)
     {
-        List<Review_> reviews = getReviews(amenityID);
-
-        long nextId = 0;
-        for (Review_ r : reviews) {
-            if (r.getReview_id() > nextId) {
-                nextId = r.getReview_id();
-            }
+        if (idReview.containsKey(amenityID)) {
+            idReview.get(amenityID).clear();
         }
-        deletelastId = nextId;
-        Iterator<Review_> it = reviews.iterator();
-        while (it.hasNext()) {
-            Review_ review = it.next();
-                it.remove();
-            }
     }
 
     public Review_ patchReview(long amenityID, long reviewID, String userName, String comment, Integer stars)
@@ -656,3 +629,4 @@ public class DOM_data_storage {
 
 
 }
+

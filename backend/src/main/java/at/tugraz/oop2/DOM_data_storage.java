@@ -28,7 +28,8 @@ public class DOM_data_storage {
     @Getter
     private List<Way> ways = new ArrayList<>();
 
-
+    private long deletelastId = 0;
+    private long deletelastReviewId = 0;
     private final Map<Long, RoadData> idRoadData = new HashMap<>();
     private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
     @Getter
@@ -461,6 +462,10 @@ public class DOM_data_storage {
                 nextId = r.getReview_id() + 1;
             }
         }
+        if(nextId <= deletelastId && deletelastReviewId == amenityID) {
+            nextId = deletelastId + 1;
+            deletelastId = 0;
+        }
 
         LocalDate today = LocalDate.now();
         String formatted = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
@@ -487,6 +492,16 @@ public class DOM_data_storage {
 
     public void deleteReview(long amenityID, long reviewID) {
         List<Review_> reviews = getReviews(amenityID);
+        long nextId = 0;
+        for (Review_ r : reviews) {
+            if (r.getReview_id() > nextId) {
+                nextId = r.getReview_id();
+            }
+        }
+        if (reviewID == nextId) {
+            deletelastReviewId = amenityID;
+            deletelastId = nextId;
+        }
 
         Iterator<Review_> it = reviews.iterator();
         while (it.hasNext()) {

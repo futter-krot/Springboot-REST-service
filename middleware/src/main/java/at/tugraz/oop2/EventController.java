@@ -390,10 +390,12 @@ public class EventController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         try {
+
             Amenity grpc_amenity = grpcClient.getAmenity(request);
 //            validationRules(grpc_amenity);
 
         } catch (io.grpc.StatusRuntimeException e) {
+            checkAmenityValid(reviewId);/*
             if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
@@ -403,7 +405,7 @@ public class EventController {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-        }
+        */}
         try {
             ReviewRequest request_rev = ReviewRequest.newBuilder().
                     setAmenityId(id).
@@ -433,22 +435,22 @@ public class EventController {
 //            validationRules(grpc_amenity);
 
         } catch (io.grpc.StatusRuntimeException e) {
-            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+            checkAmenityValid(id);
+
+            /*if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
             if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
             }
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-        } catch (Exception ex) {
+        */} catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
         try {
             ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
             grpc_reviews = grpcClient.getReviews(request_rev);
-           /* if(grpc_reviews == null|| grpc_reviews.getReviewsList().isEmpty()) {
-                throw new StatusRuntimeException( Status.INVALID_ARGUMENT);
-            }*/
+
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
         }

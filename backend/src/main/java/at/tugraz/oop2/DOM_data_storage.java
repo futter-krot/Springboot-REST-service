@@ -465,6 +465,7 @@ public class DOM_data_storage {
         if(nextId <= deletelastId && deletelastReviewId == amenityID) {
             nextId = deletelastId + 1;
             deletelastId = 0;
+            deletelastReviewId = 0;
         }
 
         LocalDate today = LocalDate.now();

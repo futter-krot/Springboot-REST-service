@@ -516,6 +516,17 @@ public class DOM_data_storage {
 
     public void deleteReviews(long amenityID)
     {
+        List<Review_> reviews = getReviews(amenityID);
+
+        long nextId = 0;
+        for (Review_ r : reviews) {
+            if (r.getReview_id() > nextId) {
+                nextId = r.getReview_id();
+            }
+        }
+        deletelastId = nextId;
+        deletelastReviewId = amenityID;
+
         if (idReview.containsKey(amenityID)) {
             idReview.get(amenityID).clear();
         }

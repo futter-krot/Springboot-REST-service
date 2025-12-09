@@ -294,7 +294,7 @@ public class DOM_parser
         List<Double> end_point = coordinates.get(coordinates.size() - 1);
 
         //return (start_point.get(0) == end_point.get(0) &&  start_point.get(1) == end_point.get(1));
-        double eps = 1e-6;
+        double eps = 1e-4;
         return (Math.abs(start_point.get(0) - end_point.get(0)) < eps && Math.abs(start_point.get(1) - end_point.get(1)) < eps);
     }
 

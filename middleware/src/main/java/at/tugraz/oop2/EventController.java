@@ -482,6 +482,19 @@ public class EventController {
                 review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
         }
+        int return_value = 0;
+        try {
+           ReviewRequest request_rev = ReviewRequest.newBuilder().
+                    setAmenityId(id).
+                    setReviewId(reviewId).
+                    build();
+            Review grpc_review = grpcClient.getReview(request_rev);
+          return_value = 200;
+
+        } catch (Exception e) {
+            return_value = 201;
+        }
+
         UpdateReviewRequest request = UpdateReviewRequest.newBuilder()
                 .setAmenityId(id)
                 .setReviewId(reviewId)
@@ -489,6 +502,7 @@ public class EventController {
                 .setComment(review.getComment())
                 .setStars(review.getStars())
                 .build();
+
 
         try {
             Review grpcResponse = grpcClient.putReview(request);
@@ -501,7 +515,8 @@ public class EventController {
                     grpcResponse.getDate()
             );
 
-            return ResponseEntity.ok(responseDto);
+           // return ResponseEntity.ok(responseDto);
+            return ResponseEntity.status(return_value).body(responseDto);
 
         } catch (io.grpc.StatusRuntimeException e) {
             if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
@@ -541,10 +556,10 @@ public class EventController {
             try {
                 ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
                  grpc_review = grpcClient.getReviews(request_rev);
-               if(grpc_review == null|| grpc_review.getReviewsList().isEmpty()) {
-                   throw new StatusRuntimeException( Status.INVALID_ARGUMENT);
+               if(grpc_review != null|| !grpc_review.getReviewsList().isEmpty()) {
+                   grpcClient.deleteReviews(request_rev);
                }
-                grpcClient.deleteReviews(request_rev);
+
 
             } catch (io.grpc.StatusRuntimeException e) {
                 if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {

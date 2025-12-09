@@ -603,7 +603,7 @@ public class EventController {
                     setReviewId(reviewId).
                     build();
             grpc_review = grpcClient.getReview(request_rev);
-            grpcClient.deleteReview(request_rev);
+           // grpcClient.deleteReview(request_rev);
 
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");

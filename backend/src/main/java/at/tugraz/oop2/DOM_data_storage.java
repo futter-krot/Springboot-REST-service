@@ -34,6 +34,7 @@ public class DOM_data_storage {
     @Getter
     private final Map<Long, List<Review_>>   idReview = new HashMap<>();
     private final Map<Long, Ranking> idRanking = new HashMap<>();
+    private long deletelastId = 0;
 
     private static final CoordinateReferenceSystem SOURCE_CRS;
     private static final CoordinateReferenceSystem TARGET_CRS;
@@ -146,7 +147,7 @@ public class DOM_data_storage {
     }
 
     public List<AmenityData> getAmenities(String amenity_type, Double bboxtlx, Double bboxtly,
-                                      Double bboxbrx, Double bboxbry, Double pointx, Double pointy,
+                                          Double bboxbrx, Double bboxbry, Double pointx, Double pointy,
                                           Double pointd)
     {
         MapLogger.backendLogAmenitiesRequest();
@@ -244,7 +245,7 @@ public class DOM_data_storage {
     }
 
     public List<RoadData> getRoads(String roadType, Double bboxtlx, Double bboxtly,
-                               Double bboxbrx, Double bboxbry)
+                                   Double bboxbrx, Double bboxbry)
     {
         MapLogger.backendLogRoadsRequest();
 
@@ -400,13 +401,13 @@ public class DOM_data_storage {
     {
 
         Coordinate[] coords = new Coordinate[]
-        {
-            new Coordinate(bboxtlx, bboxtly),
-            new Coordinate(bboxbrx, bboxtly),
-            new Coordinate(bboxbrx, bboxbry),
-            new Coordinate(bboxtlx, bboxbry),
-            new Coordinate(bboxtlx, bboxtly)
-        };
+                {
+                        new Coordinate(bboxtlx, bboxtly),
+                        new Coordinate(bboxbrx, bboxtly),
+                        new Coordinate(bboxbrx, bboxbry),
+                        new Coordinate(bboxtlx, bboxbry),
+                        new Coordinate(bboxtlx, bboxtly)
+                };
 
         GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
         Polygon new_bbox = gf.createPolygon(coords);
@@ -461,7 +462,10 @@ public class DOM_data_storage {
                 nextId = r.getReview_id() + 1;
             }
         }
-
+        if(nextId <= deletelastId) {
+            nextId = deletelastId + 1;
+            deletelastId = 0;
+        }
         LocalDate today = LocalDate.now();
         String formatted = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
@@ -488,21 +492,44 @@ public class DOM_data_storage {
     public void deleteReview(long amenityID, long reviewID) {
         List<Review_> reviews = getReviews(amenityID);
 
+
+        long nextId = 0;
+        for (Review_ r : reviews) {
+            if (r.getReview_id() > nextId) {
+                nextId = r.getReview_id();
+            }
+        }
+        if (reviewID == nextId) {
+            deletelastId = nextId;
+        }
+
         Iterator<Review_> it = reviews.iterator();
         while (it.hasNext()) {
             Review_ review = it.next();
             if (review.getReview_id() == reviewID) {
                 it.remove();
-                return;
+                break;
+
             }
         }
     }
 
     public void deleteReviews(long amenityID)
     {
-        if (idReview.containsKey(amenityID)) {
-            idReview.get(amenityID).clear();
+        List<Review_> reviews = getReviews(amenityID);
+
+        long nextId = 0;
+        for (Review_ r : reviews) {
+            if (r.getReview_id() > nextId) {
+                nextId = r.getReview_id();
+            }
         }
+        deletelastId = nextId;
+        Iterator<Review_> it = reviews.iterator();
+        while (it.hasNext()) {
+            Review_ review = it.next();
+                it.remove();
+            }
     }
 
     public Review_ patchReview(long amenityID, long reviewID, String userName, String comment, Integer stars)
@@ -629,4 +656,3 @@ public class DOM_data_storage {
 
 
 }
-

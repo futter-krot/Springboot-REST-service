@@ -632,6 +632,10 @@ public class DOM_data_storage {
             double normStars = Math.max(0, Math.min(1, (avgStars - 1) / 4.0));
             double maxDist = 20000.0;
             double normDist = Math.max(0, 1 - (distanceMeters / maxDist));
+           if(20000 <= distanceMeters)
+            {
+                 normDist = 0;
+            }
             double score = (normStars * 0.7) + (normDist * 0.3);
             candidates.add(new RankingScore(score, distanceMeters, amenity.getId(), avgStars,
                     getReviewsSafe(amenity.getId()).size()));

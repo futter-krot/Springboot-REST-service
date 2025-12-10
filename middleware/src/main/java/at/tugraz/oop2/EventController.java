@@ -340,7 +340,6 @@ public class EventController {
         if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName().equals("")
             ||  review.getComment().equals(""))
         {
-            System.out.println("tesqt");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");
         }
 

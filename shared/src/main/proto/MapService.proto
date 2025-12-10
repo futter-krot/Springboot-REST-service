@@ -1,11 +1,25 @@
 syntax = "proto3";
-
+import "google/protobuf/empty.proto";
 option java_package = "at.tugraz.oop2";
 
 option java_multiple_files = true;
 
 service MapService {
+  // singles
   rpc GetAmenity (AmenityRequest) returns (Amenity);
+  rpc GetRoad (RoadRequest) returns (Road);
+  rpc GetReview (ReviewRequest) returns (Review);
+  rpc CreateReview (CreateReviewRequest) returns (Review);
+  rpc PutReview (UpdateReviewRequest) returns (Review);
+  rpc PatchReview (UpdateReviewRequest) returns (Review);
+  rpc DeleteReview (ReviewRequest) returns (google.protobuf.Empty);
+  rpc GetRanking (RankingRequest) returns (RankingResponse);
+
+  // multiples (no streaming)
+  rpc GetAmenities (GetAmenitiesRequest) returns (GetAmenitiesResponse);
+  rpc GetRoads (GetRoadsRequest) returns (GetRoadsResponse);
+  rpc GetReviews (ReviewsRequest) returns (GetReviewsResponse);
+  rpc DeleteReviews (ReviewsRequest) returns (google.protobuf.Empty);
 }
 
 message Amenity {
@@ -19,3 +33,123 @@ message Amenity {
 message AmenityRequest {
   int64 id = 1;
 }
+
+message Road {
+  int64 id = 1;
+  string name = 2;
+  map<string, string> tags = 3;
+  string geojson = 4;
+  string type = 5;
+  repeated int64 child_ids = 6;
+}
+
+message RoadRequest {
+  int64 id = 1;
+}
+
+message Review {
+  int64 amenity_id = 1;
+  int64 review_id = 2;
+  string user_name = 3;
+  string comment = 4;
+  int32 stars = 5;
+  string date = 6;
+}
+
+message ReviewRequest {
+  int64 amenity_id = 1;
+  int64 review_id = 2;
+}
+
+message CreateReviewRequest {
+  int64 amenity_id = 1;
+  string user_name = 2;
+  string comment = 3;
+  int32 stars = 4;
+}
+
+message UpdateReviewRequest {
+  int64 amenity_id = 1;
+  int64 review_id = 2;
+  optional string user_name = 3;
+  optional string comment = 4;
+  optional int32 stars = 5;
+}
+
+message ReviewsRequest {
+  int64 amenity_id = 1;
+}
+
+message GetReviewsResponse {
+  repeated Review reviews = 1;
+}
+
+message RankingRequest {
+  string amenity_type = 1;
+  string ranking_order = 2;
+  double point_x = 3;
+  double point_y = 4;
+}
+
+message RankedAmenity {
+  double overall_score = 1;
+  double average_stars = 2;
+  int32 review_count = 3;
+  double distance = 4;
+  int64 amenity_id = 5;
+}
+
+message RankingResponse {
+  repeated RankedAmenity ranked_amenities = 1;
+}
+
+message BoundingBox {
+  double tl_x = 1;
+  double tl_y = 2;
+  double br_x = 3;
+  double br_y = 4;
+}
+
+message RadiusPoint {
+  double point_x = 1;
+  double point_y = 2;
+  double point_d = 3;
+}
+
+message GetAmenitiesRequest {
+  string amenity_type = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+
+  oneof spatial_filter {
+    BoundingBox bbox = 4;
+    RadiusPoint point = 5;
+  }
+}
+
+message GetAmenitiesResponse {
+  repeated Amenity amenities = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+  int64 total_results = 4;
+}
+
+message GetRoadsRequest {
+  string road_type = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+
+  BoundingBox bbox = 4;
+}
+
+message GetRoadsResponse {
+  repeated Road roads = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+  int64 total_results = 4;
+}
+

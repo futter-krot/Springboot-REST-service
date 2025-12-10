@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
+import org.hsqldb.HsqlDateTime;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.geojson.GeoJsonReader;
 import org.locationtech.jts.io.geojson.GeoJsonWriter;
@@ -13,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.channels.ScatteringByteChannel;
 import java.time.LocalDate;
 import java.util.*;
 //
@@ -322,6 +324,9 @@ public class EventController {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
 //            validationRules(grpc_amenity);
         } catch (io.grpc.StatusRuntimeException e) {
+            checkAmenityValid(id);
+        }
+            /*
             if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
@@ -331,7 +336,7 @@ public class EventController {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-        }
+        }*/
         if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName() == null || review.getComment() == null ||
                 review.getUserName().isBlank() || review.getComment().isBlank())
         {
@@ -365,6 +370,7 @@ public class EventController {
     public void checkAmenityValid(long id) {
         Road grpc_test = null;
         try {
+
             RoadRequest request_test = RoadRequest.newBuilder().setId(id).build();
             grpc_test = grpcClient.getRoad(request_test);
             if (grpc_test != null) {
@@ -395,17 +401,30 @@ public class EventController {
 //            validationRules(grpc_amenity);
 
         } catch (io.grpc.StatusRuntimeException e) {
-            checkAmenityValid(reviewId);/*
-            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+
+            try {
+                Road grpc_test = null;
+                RoadRequest request_test = RoadRequest.newBuilder().setId(id).build();
+                grpc_test = grpcClient.getRoad(request_test);
+                if (grpc_test != null) {
+
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+
+                }
+            }catch(io.grpc.StatusRuntimeException ex)
+            {
+                if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+                }
+                if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+                }
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
             }
-            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
-            }
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-        */}
+        }
+
         try {
             ReviewRequest request_rev = ReviewRequest.newBuilder().
                     setAmenityId(id).

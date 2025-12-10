@@ -45,21 +45,28 @@ public class EventController {
 //
     private final MapServiceGrpc.MapServiceBlockingStub grpcClient;
 
-    public void validationRules(Amenity amenity) {
-        Map<String, String> tags = amenity.getTagsMap();
-        if (tags.containsKey("type")) {
-            List<String> sustenance = new ArrayList<>();
-            sustenance.add("bar");
-            sustenance.add("cafe");
-            sustenance.add("fast_food");
-            sustenance.add("food_court");
-            sustenance.add("ice_cream");
-            sustenance.add("pub");
-            if (!sustenance.contains(tags.get("type"))) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sustenance invalid");
-            }
-        }
+    public boolean validationRules(Amenity amenity) {
 
+        Map<String, String> tags = amenity.getTagsMap();
+            if (tags.containsKey("type")) {
+                List<String> sustenance = new ArrayList<>();
+                sustenance.add("bar");
+                sustenance.add("cafe");
+                sustenance.add("fast_food");
+                sustenance.add("food_court");
+                sustenance.add("ice_cream");
+                sustenance.add("pub");
+                if (!sustenance.contains(tags.get("type"))) {
+                    return false;
+                }
+            }
+            /*
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }*/
+        return true;
     }
 
     @GetMapping("/amenities/{id}")
@@ -323,8 +330,14 @@ public class EventController {
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
 //            validationRules(grpc_amenity);
+           if(validationRules(grpc_amenity) == false)
+           {
+               throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
-            checkAmenityValid(id);
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }else {
+            checkAmenityValid(id);}
         }
             /*
             if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
@@ -342,7 +355,6 @@ public class EventController {
         {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");
         }
-
         CreateReviewRequest request_rev = CreateReviewRequest.newBuilder().
                 setAmenityId(id).
                 setUserName(review.getUserName()).
@@ -372,7 +384,6 @@ public class EventController {
     public void checkAmenityValid(long id) {
         Road grpc_test = null;
         try {
-
             RoadRequest request_test = RoadRequest.newBuilder().setId(id).build();
             grpc_test = grpcClient.getRoad(request_test);
             if (grpc_test != null) {
@@ -454,9 +465,15 @@ public class EventController {
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
 //            validationRules(grpc_amenity);
-
+            if(validationRules(grpc_amenity) == false)
+            {
+                throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
-            checkAmenityValid(id);
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }else {
+                checkAmenityValid(id);}
+        }
 
            /* if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
@@ -465,9 +482,9 @@ public class EventController {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
             }
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-       */ } catch (Exception ex) {
+       } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-        }
+        } */
         try {
             ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
             grpc_reviews = grpcClient.getReviews(request_rev);
@@ -509,6 +526,19 @@ public class EventController {
                 review.getComment() == null ||review.getComment().equals("") ||
                 review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
+        }
+
+        AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
+        try {
+            Amenity grpc_amenity = grpcClient.getAmenity(request_test);
+            if(validationRules(grpc_amenity) == false)
+            {
+                throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }else {
+                checkAmenityValid(id);}
         }
 
         int return_value = 0;
@@ -570,10 +600,15 @@ public class EventController {
             GetReviewsResponse grpc_reviews = null;
             try {
                 Amenity grpc_amenity = grpcClient.getAmenity(request);
-//                validationRules(grpc_amenity);
-            } catch (io.grpc.StatusRuntimeException e) {
-                checkAmenityValid(id);
-            }
+              if(validationRules(grpc_amenity) == false)
+            {
+                throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }else {
+                checkAmenityValid(id);}
+        }
         /*
                 if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
@@ -617,9 +652,15 @@ public class EventController {
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
-//            validationRules(grpc_amenity);
+            if(validationRules(grpc_amenity) == false)
+            {
+                throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
-            checkAmenityValid(id);
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }else {
+                checkAmenityValid(id);}
+        }
           /*  if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
             }
@@ -627,9 +668,9 @@ public class EventController {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
             }
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-        */} catch (Exception ex) {
+        } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-        }
+        }*/
         Review grpc_review = null;
         try {
             request_rev = ReviewRequest.newBuilder().
@@ -668,6 +709,18 @@ public class EventController {
         }
         //checkAmenityValid(id);
         Review grpc_review = null;
+        AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
+        try {
+            Amenity grpc_amenity = grpcClient.getAmenity(request_test);
+            if(validationRules(grpc_amenity) == false)
+            {
+                throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }else {
+                checkAmenityValid(id);}
+        }
 
         try {
             ReviewRequest  request_rev = ReviewRequest.newBuilder().

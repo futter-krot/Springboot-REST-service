@@ -412,9 +412,10 @@ public class EventController {
 
             Amenity grpc_amenity = grpcClient.getAmenity(request);
 //            validationRules(grpc_amenity);
-
+            if(validationRules(grpc_amenity) == false)
+            {
+                throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
-
             try {
                 Road grpc_test = null;
                 RoadRequest request_test = RoadRequest.newBuilder().setId(id).build();
@@ -422,7 +423,6 @@ public class EventController {
                 if (grpc_test != null) {
 
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
-
                 }
             }catch(io.grpc.StatusRuntimeException ex)
             {

@@ -28,8 +28,8 @@ public class DOM_data_storage {
     @Getter
     private List<Way> ways = new ArrayList<>();
 
-    private long deletelastId = 0;
-    private long deletelastReviewId = 0;
+
+    private Map<Long, Long> deletelastId = new HashMap<>();
     private final Map<Long, RoadData> idRoadData = new HashMap<>();
     private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
     @Getter
@@ -462,10 +462,15 @@ public class DOM_data_storage {
                 nextId = r.getReview_id() + 1;
             }
         }
-        if(nextId <= deletelastId && deletelastReviewId == amenityID) {
-            nextId = deletelastId + 1;
-            deletelastId = 0;
-            deletelastReviewId = 0;
+
+        if(deletelastId.containsKey(amenityID) && deletelastId != null )
+        {
+            long check_last_node = deletelastId.get(amenityID);
+            if( nextId <= check_last_node )
+            {
+                nextId = check_last_node + 1;
+                deletelastId.put(amenityID, 0L);
+            }
         }
 
         LocalDate today = LocalDate.now();
@@ -500,8 +505,7 @@ public class DOM_data_storage {
             }
         }
         if (reviewID == nextId) {
-            deletelastReviewId = amenityID;
-            deletelastId = nextId;
+            deletelastId.put(amenityID, nextId);
         }
 
         Iterator<Review_> it = reviews.iterator();
@@ -524,9 +528,8 @@ public class DOM_data_storage {
                 nextId = r.getReview_id();
             }
         }
-        deletelastId = nextId;
-        deletelastReviewId = amenityID;
 
+        deletelastId.put(amenityID, nextId);
         if (idReview.containsKey(amenityID)) {
             idReview.get(amenityID).clear();
         }

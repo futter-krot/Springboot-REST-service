@@ -700,9 +700,7 @@ public class EventController {
         if (review.getStars() != null) {
             stars = review.getStars();
         }
-        if ((review.getUserName() != null && review.getUserName().isBlank())||
-                (review.getComment() != null && review.getComment().isBlank()) ||
-                ((review.getStars()  != null && (review.getStars() < 1 || review.getStars() > 5)))) {
+        if ((review.getStars()  != null && (review.getStars() < 1 || review.getStars() > 5))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
         }
         UpdateReviewRequest request = UpdateReviewRequest.newBuilder()

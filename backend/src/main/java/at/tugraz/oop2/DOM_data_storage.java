@@ -562,10 +562,26 @@ public class DOM_data_storage {
             }
         }
 
+        long nextId = 1;
         for (Review_ r : reviews) {
             if (r.getReview_id() > reviewID) {
                 throw new IllegalArgumentException("Bad Request: Cannot create Review ID " + reviewID +
                         " because larger ID " + r.getReview_id() + " exists.");
+            }
+            if (r.getReview_id() >= nextId) {
+                nextId = r.getReview_id() + 1;
+            }
+        }
+
+        if(deletelastId.containsKey(amenityID) && deletelastId != null )
+        {
+            long check_last_node = deletelastId.get(amenityID);
+            if( nextId <= check_last_node )
+            {
+                deletelastId.put(amenityID, 0L);
+                throw new IllegalArgumentException("Bad Request: Cannot create Review ID " + reviewID +
+                        " because larger ID exists.");
+
             }
         }
 

@@ -326,6 +326,13 @@ public class EventController {
     public ResponseEntity<LoadReview> createReview(@PathVariable long id, @RequestBody LoadReview review) {
         if(id <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid id");}
+
+        if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName().equals("") ||
+                review.getComment().equals("") || review.getComment() == null || review.getUserName() == null
+                || review.getStars() == null)
+        {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");
+        }
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
@@ -350,11 +357,7 @@ public class EventController {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }*/
-        if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName().equals("")
-            ||  review.getComment().equals(""))
-        {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");
-        }
+
         CreateReviewRequest request_rev = CreateReviewRequest.newBuilder().
                 setAmenityId(id).
                 setUserName(review.getUserName()).

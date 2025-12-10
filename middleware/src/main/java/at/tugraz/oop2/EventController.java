@@ -337,10 +337,13 @@ public class EventController {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }*/
-        if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName() == null || review.getComment() == null ||
-                review.getUserName().isBlank() || review.getComment().isBlank())
+        if(review.getStars() < 1 || review.getStars() > 5 || review.getUserName().equals("")
+            ||  review.getComment().equals(""))
         {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");}
+            System.out.println("tesqt");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");
+        }
+
         CreateReviewRequest request_rev = CreateReviewRequest.newBuilder().
                 setAmenityId(id).
                 setUserName(review.getUserName()).
@@ -495,14 +498,20 @@ public class EventController {
     @PutMapping("/amenities/{id}/reviews/{reviewId}")
     public ResponseEntity<LoadReview> putReview(@PathVariable long id, @PathVariable long reviewId,
                                                 @RequestBody LoadReview review) {
-        if (id <= 0 || reviewId <= 0) {
+        if (id <= 0 || reviewId <= 0 ) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID");
         }
-        if (review.getUserName() == null || review.getUserName().isBlank() ||
+       /* if (review.getUserName() == null || review.getUserName().isBlank() ||
                 review.getComment() == null || review.getComment().isBlank() ||
                 review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
+        }*/
+        if (review.getUserName() == null || review.getUserName().equals("") ||
+                review.getComment() == null ||review.getComment().equals("") ||
+                review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
         }
+
         int return_value = 0;
         try {
            ReviewRequest request_rev = ReviewRequest.newBuilder().

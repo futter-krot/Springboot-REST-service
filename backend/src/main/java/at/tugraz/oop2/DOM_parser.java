@@ -127,7 +127,6 @@ public class DOM_parser
                         {
                             Coordinate c = node.getGeometry().getCoordinate();
                             way_coord_pairs.add(List.of(c.x, c.y));
-//                            node.setReferenced(true);
                         }
                     }
                 }

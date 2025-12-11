@@ -104,11 +104,6 @@ public class DOM_parser
                 Long way_id = Long.parseLong(new_way_data.getAttribute("id"));
 
                 Map<String,String> way_tags = extractTagsFromElement(new_way_data);
-//                boolean isRoad = way_tags.containsKey("highway");
-//                boolean isAmenity = way_tags.containsKey("amenity");
-//                if (!isRoad && !isAmenity) {
-//                    continue;
-//                }
                 String way_type = way_tags.get("highway");
 
                 List<Long> way_node_refs = new ArrayList<>();
@@ -144,11 +139,7 @@ public class DOM_parser
 
                 long[] way_node_refs_array = way_node_refs.stream().mapToLong(l -> l).toArray();
 
-                //String geom_type = coordsFormAPolygon(way_coord_pairs) ? "Polygon" : "LineString";
-                //Geometry way_geometry_jts = geomToJTS(geom_type, way_coord_pairs, 4326);
 
-
-                // Test Area
                 boolean is_road = way_tags.containsKey("highway");
                 boolean is_area = "yes".equals(way_tags.get("area")) || way_tags.containsKey("area:highway");
 
@@ -158,7 +149,6 @@ public class DOM_parser
                 } else {
                     geom_type = coordsFormAPolygon(way_coord_pairs) ? "Polygon" : "LineString";
                 }
-                // End of Test Area
 
                 Geometry way_geometry_jts = geomToJTS(geom_type, way_coord_pairs, 4326);
 
@@ -173,13 +163,11 @@ public class DOM_parser
             for(int relation_counter = 0; relation_counter < relations_list_length; relation_counter++)
             {
                 Element new_relation_data = (Element)relations_list.item(relation_counter);
-                //String relation_type = new_relation_data.getAttribute("type");
                 long relation_id = Long.parseLong(new_relation_data.getAttribute("id"));
                 Map<String,String> relation_tags = extractTagsFromElement(new_relation_data);
                 String relation_type = relation_tags.get("type");
 
                 List<Member> relation_members_list = new ArrayList<>();
-                //NodeList members_list_data = new_relation_data.getElementsByTagName("member");
                 NodeList members_list_data = new_relation_data.getChildNodes();
                 for(int relation_member_counter = 0; relation_member_counter < members_list_data.getLength(); relation_member_counter++)
                 {
@@ -236,28 +224,12 @@ public class DOM_parser
 
 
             MapLogger.backendLoadFinished(nonReferencedNodes, nonReferencedWays, relations.size());
-            //MapLogger.backendLoadFinished(nodes.size(), ways.size(), relations.size());
         }
         catch (Exception e)
         {
             throw new RuntimeException(e);
         }
     }
-
-    /*private Map<String, String> extractTagsFromElement(Element element)
-    {
-        Map<String, String> tags = new HashMap<>();
-        NodeList node_list = element.getElementsByTagName("tag");
-        for(int node_counter = 0; node_counter < node_list.getLength(); node_counter++)
-        {
-            Element new_tag = (Element)node_list.item(node_counter);
-            if(!new_tag.getAttribute("k").isEmpty())
-            {
-                tags.put(new_tag.getAttribute("k"), new_tag.getAttribute("v"));
-            }
-        }
-        return tags;
-    }*/
 
     private Map<String, String> extractTagsFromElement(Element element) {
         Map<String, String> tags = new HashMap<>();
@@ -293,7 +265,6 @@ public class DOM_parser
         List<Double> start_point = coordinates.get(0);
         List<Double> end_point = coordinates.get(coordinates.size() - 1);
 
-        //return (start_point.get(0) == end_point.get(0) &&  start_point.get(1) == end_point.get(1));
         double eps = 1e-10;
         return (Math.abs(start_point.get(0) - end_point.get(0)) < eps && Math.abs(start_point.get(1) - end_point.get(1)) < eps);
     }
@@ -387,14 +358,6 @@ public class DOM_parser
                 }
                 else
                 {
-                    /*if ("multipolygon".equals(relationType))
-                    {
-                        String role = single_member.getRole();
-                        if ("inner".equals(role))
-                        {
-                            continue;
-                        }
-                    }*/
                     memberGeometries.add(member_geometry);
                 }
             }
@@ -432,11 +395,6 @@ public class DOM_parser
                 }
             }
 
-            /*if (!polygons.isEmpty())
-            {
-                MultiPolygon mp = factory.createMultiPolygon(polygons.toArray(new Polygon[0]));
-                return factory.createGeometryCollection(new Geometry[]{ mp });
-            }*/
             if (!polygons.isEmpty())
             {
                 return factory.createMultiPolygon(polygons.toArray(new Polygon[0]));

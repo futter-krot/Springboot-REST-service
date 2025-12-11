@@ -206,9 +206,15 @@ public class DOM_data_storage {
 
         if (is_box_valid) {
             bboxLocal = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
+            if (bboxLocal == null) {
+                throw new IllegalArgumentException("Bad Request: Invalid bbox");
+            }
         }
         if (is_point_valid) {
             pointLocal = pointToLocal(pointx, pointy);
+            if (pointLocal == null) {
+                throw new IllegalArgumentException("Bad Request: Point not found");
+            }
         }
 
         boolean filterByType = (amenity_type != null && !amenity_type.isEmpty());
@@ -266,6 +272,9 @@ public class DOM_data_storage {
             if (has_bbox)
             {
                 local_bbox = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
+                if (local_bbox == null) {
+                    throw new IllegalArgumentException("Bad Request: Invalid bbox");
+                }
             }
         } catch (Exception e) {
             throw new RuntimeException("Error creating BBOX: " + e.getMessage());
@@ -399,20 +408,21 @@ public class DOM_data_storage {
     private Geometry bboxToLocalPolygon(double bboxtlx, double bboxtly,
                                         double bboxbrx, double bboxbry)
     {
-
-        Coordinate[] coords = new Coordinate[]
-                {
-                        new Coordinate(bboxtlx, bboxtly),
-                        new Coordinate(bboxbrx, bboxtly),
-                        new Coordinate(bboxbrx, bboxbry),
-                        new Coordinate(bboxtlx, bboxbry),
-                        new Coordinate(bboxtlx, bboxtly)
-                };
-
-        GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
-        Polygon new_bbox = gf.createPolygon(coords);
-
-        return toLocal(new_bbox);
+        try {
+            GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
+            Coordinate[] coords = new Coordinate[]
+                    {
+                            new Coordinate(bboxtlx, bboxtly),
+                            new Coordinate(bboxbrx, bboxtly),
+                            new Coordinate(bboxbrx, bboxbry),
+                            new Coordinate(bboxtlx, bboxbry),
+                            new Coordinate(bboxtlx, bboxtly)
+                    };
+            Polygon new_bbox = gf.createPolygon(coords);
+            return toLocal(new_bbox);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
 

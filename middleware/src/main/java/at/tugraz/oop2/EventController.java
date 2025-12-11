@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
-import org.hsqldb.HsqlDateTime;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.geojson.GeoJsonReader;
 import org.locationtech.jts.io.geojson.GeoJsonWriter;
@@ -14,24 +13,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.channels.ScatteringByteChannel;
+
 import java.time.LocalDate;
 import java.util.*;
-//
-/// /DOM Parser
-//import java.io.File;
-//import java.io.IOException;
-//import org.w3c.dom.Document;
-//import org.w3c.dom.Element;
-//import org.w3c.dom.Node;
-//import org.w3c.dom.NodeList;
-//
+
 @RestController
 
 public class EventController {
-    //
-//    // GRPC CONNECTION, UNCOMMENT THIS ONCE YOU START IMPLEMENTING
-//
+
     public EventController(MapServiceGrpc.MapServiceBlockingStub grpcClient) {
 
         this.grpcClient = grpcClient;
@@ -106,7 +95,6 @@ public class EventController {
             };
             Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
 
-//            List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
             road = new RoadClass(grpc_road.getName(),
                     grpc_road.getId(),
                     geom_map,
@@ -157,10 +145,6 @@ public class EventController {
             ObjectMapper mapper = new ObjectMapper();
             for (Road r : grpc_roads.getRoadsList()) {
                 if (r != null) {
-//                    GeoJsonReader geom_reader = new GeoJsonReader();
-//                    Geometry grpc_geom = geom_reader.read(r.getGeojson());
-//                    GeoJsonWriter geom_writer = new GeoJsonWriter();
-//                    String geoJson = geom_writer.write(grpc_geom);
 
 
                     TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
@@ -532,7 +516,6 @@ public class EventController {
                     grpcResponse.getDate()
             );
 
-           // return ResponseEntity.ok(responseDto);
             return ResponseEntity.status(return_value).body(responseDto);
 
         } catch (io.grpc.StatusRuntimeException e) {

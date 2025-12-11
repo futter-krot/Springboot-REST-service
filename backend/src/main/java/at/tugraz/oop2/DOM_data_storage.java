@@ -511,7 +511,6 @@ public class DOM_data_storage {
 
         if (reviewID == nextId) {
             deletelastId.computeIfAbsent(amenityID, k -> new ArrayList<>()).add(nextId);
-            //deletelastId.put(amenityID, nextId);
         }
 
         Iterator<Review_> it = reviews.iterator();
@@ -536,7 +535,6 @@ public class DOM_data_storage {
         }
 
         deletelastId.computeIfAbsent(amenityID, k -> new ArrayList<>()).add(nextId);
-        //deletelastId.put(amenityID, nextId);
         if (idReview.containsKey(amenityID)) {
             idReview.get(amenityID).clear();
         }
@@ -590,7 +588,6 @@ public class DOM_data_storage {
             List<Long> values = deletelastId.get(amenityID);
             if((values.stream().anyMatch(v -> v == reviewID) || values.stream().anyMatch(v -> v == reviewID-1)))
             {
-                //deletelastId.put(amenityID, 0L);
                 throw new IllegalArgumentException("Bad Request: Cannot create Review ID " + reviewID +
                         " because larger ID exists.");
 

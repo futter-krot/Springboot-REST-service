@@ -173,8 +173,6 @@ public class EventController {
                         geom_map = mapper.readValue(geostring, ref_geom);
                     }
 
-//                    validationRules(r);
-//                    List<Long> mockdata = List.of(1234456L,5432111L, 1937422L);
                     RoadClass road = new RoadClass(r.getName(),
                             r.getId(),
                             geom_map,
@@ -321,8 +319,7 @@ public class EventController {
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
-//            validationRules(grpc_amenity);
-           if(validationRules(grpc_amenity) == false)
+           if(!validationRules(grpc_amenity))
            {
                throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
@@ -388,8 +385,7 @@ public class EventController {
         try {
 
             Amenity grpc_amenity = grpcClient.getAmenity(request);
-//            validationRules(grpc_amenity);
-            if(validationRules(grpc_amenity) == false)
+            if(!validationRules(grpc_amenity))
             {
                 throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
@@ -441,7 +437,6 @@ public class EventController {
         GetReviewsResponse grpc_reviews = null;
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
-//            validationRules(grpc_amenity);
             if(validationRules(grpc_amenity) == false)
             {
                 throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
@@ -494,7 +489,7 @@ public class EventController {
         AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request_test);
-            if(validationRules(grpc_amenity) == false)
+            if(!validationRules(grpc_amenity))
             {
                 throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
@@ -563,7 +558,7 @@ public class EventController {
             GetReviewsResponse grpc_reviews = null;
             try {
                 Amenity grpc_amenity = grpcClient.getAmenity(request);
-              if(validationRules(grpc_amenity) == false)
+              if(!validationRules(grpc_amenity))
             {
                 throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
@@ -605,7 +600,7 @@ public class EventController {
         AmenityRequest request = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request);
-            if(validationRules(grpc_amenity) == false)
+            if(!validationRules(grpc_amenity))
             {
                 throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {
@@ -655,7 +650,7 @@ public class EventController {
         AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
         try {
             Amenity grpc_amenity = grpcClient.getAmenity(request_test);
-            if(validationRules(grpc_amenity) == false)
+            if(!validationRules(grpc_amenity))
             {
                 throw new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("missing sustence"));}
         } catch (io.grpc.StatusRuntimeException e) {

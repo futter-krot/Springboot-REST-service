@@ -482,6 +482,27 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void patchReview(UpdateReviewRequest request, StreamObserver<Review> responseObserver) {
         try {
+            if (request.hasUserName() && request.getUserName().isEmpty()) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.
+                        withDescription("UserName cannot be empty").asRuntimeException());
+                return;
+            }
+
+            if (request.hasComment() && request.getComment().isEmpty()) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.
+                        withDescription("Comment cannot be empty").asRuntimeException());
+                return;
+            }
+
+            if (request.hasStars()) {
+                int stars = request.getStars();
+                if (stars <= 0 || stars > 5) {
+                    responseObserver.onError(Status.INVALID_ARGUMENT.
+                            withDescription("Stars must be 1-5").asRuntimeException());
+                    return;
+                }
+            }
+
             String user = request.hasUserName() ? request.getUserName() : null;
             String comment = request.hasComment() ? request.getComment() : null;
             Integer stars = request.hasStars() ? request.getStars() : null;

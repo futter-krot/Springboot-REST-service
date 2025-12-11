@@ -727,7 +727,7 @@ public class EventController {
 
 
     @GetMapping("/amenities/ranking")
-    public ResponseEntity<List<RankingClass>> getRanking( @RequestParam(name = "type", required = true) String type,
+    public ResponseEntity<Map<String, List<RankingClass>>> getRanking( @RequestParam(name = "type", required = true) String type,
                                                           @RequestParam(name = "x", required = true) Double x,
                                                           @RequestParam(name = "y", required = true ) Double y,
                                                           @RequestParam(name = "rankingOrder", required = false) String rankingOrder) {
@@ -765,7 +765,10 @@ public class EventController {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
 
-        return ResponseEntity.status(200).body(rankings);
+        Map<String, List<RankingClass>> responseBody = new HashMap<>();
+        responseBody.put("rankings", rankings);
+
+        return ResponseEntity.ok(responseBody);
     }
 }
 

@@ -29,7 +29,7 @@ public class DOM_data_storage {
     private List<Way> ways = new ArrayList<>();
 
 
-    private Map<Long, Long> deletelastId = new HashMap<>();
+    private Map<Long, List<Long>>deletelastId = new HashMap<>();
     private final Map<Long, RoadData> idRoadData = new HashMap<>();
     private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
     @Getter
@@ -462,14 +462,15 @@ public class DOM_data_storage {
                 nextId = r.getReview_id() + 1;
             }
         }
-
+        long temp = nextId;
         if(deletelastId.containsKey(amenityID) && deletelastId != null )
         {
-            long check_last_node = deletelastId.get(amenityID);
-            if( nextId <= check_last_node )
+            //long check_last_node = deletelastId.get(amenityID).contains();
+            List<Long> values = deletelastId.get(amenityID);
+            if( values.stream().anyMatch(v -> v >= temp))
             {
-                nextId = check_last_node + 1;
-                deletelastId.put(amenityID, 0L);
+                nextId = values.stream().max(Long::compare).get() + 1;
+                //deletelastId.put(amenityID, 0L);
             }
         }
 
@@ -504,8 +505,10 @@ public class DOM_data_storage {
                 nextId = r.getReview_id();
             }
         }
+
         if (reviewID == nextId) {
-            deletelastId.put(amenityID, nextId);
+            deletelastId.computeIfAbsent(amenityID, k -> new ArrayList<>()).add(nextId);
+            //deletelastId.put(amenityID, nextId);
         }
 
         Iterator<Review_> it = reviews.iterator();
@@ -529,7 +532,8 @@ public class DOM_data_storage {
             }
         }
 
-        deletelastId.put(amenityID, nextId);
+        deletelastId.computeIfAbsent(amenityID, k -> new ArrayList<>()).add(nextId);
+        //deletelastId.put(amenityID, nextId);
         if (idReview.containsKey(amenityID)) {
             idReview.get(amenityID).clear();
         }
@@ -564,7 +568,10 @@ public class DOM_data_storage {
 
         long nextId = 1;
         for (Review_ r : reviews) {
-            if (r.getReview_id() > reviewID) {
+
+            long check = r.getReview_id() + 1;
+            if (r.getReview_id() > reviewID || (r.getReview_id() + 1) == reviewID) {
+
                 throw new IllegalArgumentException("Bad Request: Cannot create Review ID " + reviewID +
                         " because larger ID " + r.getReview_id() + " exists.");
             }
@@ -573,12 +580,14 @@ public class DOM_data_storage {
             }
         }
 
-        if(deletelastId.containsKey(amenityID) && deletelastId != null )
+
+        long temp = nextId;
+        if(deletelastId.containsKey(amenityID) && deletelastId != null)
         {
-            long check_last_node = deletelastId.get(amenityID);
-            if( nextId <= check_last_node )
+            List<Long> values = deletelastId.get(amenityID);
+            if((values.stream().anyMatch(v -> v == reviewID) || values.stream().anyMatch(v -> v == reviewID-1)))
             {
-                deletelastId.put(amenityID, 0L);
+                //deletelastId.put(amenityID, 0L);
                 throw new IllegalArgumentException("Bad Request: Cannot create Review ID " + reviewID +
                         " because larger ID exists.");
 
@@ -651,9 +660,9 @@ public class DOM_data_storage {
             double normStars = Math.max(0, Math.min(1, (avgStars - 1) / 4.0));
             double maxDist = 20000.0;
             double normDist = Math.max(0, 1 - (distanceMeters / maxDist));
-           if(20000 <= distanceMeters)
+            if(20000 <= distanceMeters)
             {
-                 normDist = 0;
+                normDist = 0;
             }
             double score = (normStars * 0.7) + (normDist * 0.3);
             candidates.add(new RankingScore(score, distanceMeters, amenity.getId(), avgStars,

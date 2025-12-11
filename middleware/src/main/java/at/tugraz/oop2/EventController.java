@@ -56,6 +56,8 @@ public class EventController {
                 sustenance.add("food_court");
                 sustenance.add("ice_cream");
                 sustenance.add("pub");
+                sustenance.add("restaurant");
+                sustenance.add("biergarten");
                 if (!sustenance.contains(tags.get("type"))) {
                     return false;
                 }

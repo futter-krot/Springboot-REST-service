@@ -29,7 +29,7 @@ public class DOM_data_storage {
     private List<Way> ways = new ArrayList<>();
 
 
-    private Map<Long, List<Long>>deletelastId = new HashMap<>();
+    private Map<Long, List<Long>> deletelastId = new HashMap<>();
     private final Map<Long, RoadData> idRoadData = new HashMap<>();
     private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
     @Getter
@@ -465,12 +465,10 @@ public class DOM_data_storage {
         long temp = nextId;
         if(deletelastId.containsKey(amenityID) && deletelastId != null )
         {
-            //long check_last_node = deletelastId.get(amenityID).contains();
             List<Long> values = deletelastId.get(amenityID);
             if( values.stream().anyMatch(v -> v >= temp))
             {
                 nextId = values.stream().max(Long::compare).get() + 1;
-                //deletelastId.put(amenityID, 0L);
             }
         }
 

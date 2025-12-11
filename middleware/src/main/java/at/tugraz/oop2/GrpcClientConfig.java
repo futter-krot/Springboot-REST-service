@@ -11,9 +11,7 @@ public class GrpcClientConfig {
     @Bean
     public MapServiceGrpc.MapServiceBlockingStub mapServiceBlockingStub() {
 
-        //String backendHost = System.getenv().getOrDefault("JMAP_BACKEND_HOST", "localhost");
-       // int backendPort = Integer.parseInt(System.getenv().getOrDefault("JMAP_BACKEND_PORT", "8020"));
-        String port_address = System.getenv().getOrDefault("JMAP_BACKEND_TARGET", "localhost:8020");
+       String port_address = System.getenv().getOrDefault("JMAP_BACKEND_TARGET", "localhost:8020");
         String[] parts = port_address.split(":");
         String backendHost = parts[0];
         int backendPort = Integer.parseInt(parts[1]);

@@ -60,12 +60,7 @@ public class EventController {
                     return false;
                 }
             }
-            /*
-        } catch (io.grpc.StatusRuntimeException e) {
-            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
 
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
-            }*/
         return true;
     }
 
@@ -346,17 +341,6 @@ public class EventController {
             }else {
             checkAmenityValid(id);}
         }
-            /*
-            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
-            }
-            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
-            }
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-        } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-        }*/
 
         CreateReviewRequest request_rev = CreateReviewRequest.newBuilder().
                 setAmenityId(id).
@@ -478,16 +462,6 @@ public class EventController {
                 checkAmenityValid(id);}
         }
 
-           /* if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
-            }
-            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
-            }
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-       } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-        } */
         try {
             ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
             grpc_reviews = grpcClient.getReviews(request_rev);
@@ -520,11 +494,7 @@ public class EventController {
         if (id <= 0 || reviewId <= 0 ) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID");
         }
-       /* if (review.getUserName() == null || review.getUserName().isBlank() ||
-                review.getComment() == null || review.getComment().isBlank() ||
-                review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Review Data: Missing fields");
-        }*/
+
         if (review.getUserName() == null || review.getUserName().equals("") ||
                 review.getComment() == null ||review.getComment().equals("") ||
                 review.getStars() == null || review.getStars() < 1 || review.getStars() > 5) {
@@ -612,17 +582,7 @@ public class EventController {
             }else {
                 checkAmenityValid(id);}
         }
-        /*
-                if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
-                }
-                if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
-                }
-                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-            } catch (Exception ex) {
-                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-            }*/
+
             GetReviewsResponse grpc_review = null;
             try {
                 ReviewsRequest request_rev = ReviewsRequest.newBuilder().setAmenityId(id).build();
@@ -664,16 +624,7 @@ public class EventController {
             }else {
                 checkAmenityValid(id);}
         }
-          /*  if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT ) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
-            }
-            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
-            }
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-        } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-        }*/
+
         Review grpc_review = null;
         try {
             request_rev = ReviewRequest.newBuilder().
@@ -681,7 +632,6 @@ public class EventController {
                     setReviewId(reviewId).
                     build();
             grpc_review = grpcClient.getReview(request_rev);
-           // grpcClient.deleteReview(request_rev);
 
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no reviews");
@@ -833,153 +783,4 @@ public class EventController {
         return ResponseEntity.status(200).body(rankings);
     }
 }
-
-
-//
-//    /**
-//     * check if the coordinates are valid
-//     *
-//     */
-//
-//
-//
-//    /**
-//     * checks if the coordinates of the object are in the bounding box
-//     */
-//    public <T> void checkIfCoordInBox(Double tlx, Double tly, Double brx, Double bry, List<T> entries)
-//    {
-//        if(tlx != null && tly != null && brx != null && bry != null && entries != null ) {
-//            checkPoints(tlx, tly, brx, bry);
-//
-//
-//            for (int i = 0; i < entries.size(); i++) {
-//                T entry = entries.get(i);
-//                if (entry instanceof Amenity amenity) {
-//                    for(int j = 0; j < amenity.getGeom().getCoordinates().size(); j++) {
-//
-//                        if (amenity.getGeom().getCoordinates().get(j).get(0) > tlx ||
-//                                amenity.getGeom().getCoordinates().get(j).get(0) > brx ||
-//                                amenity.getGeom().getCoordinates().get(j).get(1) < tly ||
-//                                amenity.getGeom().getCoordinates().get(j).get(1) < bry) {
-//                            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "not in bounding box!");
-//                        }
-//                    }
-//                }
-//                else if (entry instanceof Road road)
-//                {
-//                    for(int j = 0; j < road.getGeom().getCoordinates().size(); j++) {
-//
-//                        if (road.getGeom().getCoordinates().get(j).get(0) > tlx ||
-//                                road.getGeom().getCoordinates().get(j).get(0) > brx ||
-//                                road.getGeom().getCoordinates().get(j).get(1) < tly ||
-//                                road.getGeom().getCoordinates().get(j).get(1) < bry) {
-//                            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "not in bounding box!");
-//                        }
-//                    }
-//                }
-//
-//
-//            }
-//        }
-//    }
-//
-//    /**
-//     *checks if the coordinates for amenity are within given radius
-//     */
-//    public void checkWithinRadius(Double px, Double py, Double pd,  List<Amenity> amenities)
-//    {
-//        for (int i = 0; i < amenities.size(); i++) {
-//            Amenity amenity = amenities.get(i);
-//            for(int j = 0; j < amenity.getGeom().getCoordinates().size(); j++) {
-//
-//                double radius_diff_x = px - amenity.getGeom().getCoordinates().get(0).get(0);
-//                double radius_diff_y = py - amenity.getGeom().getCoordinates().get(0).get(1);
-//                if(radius_diff_x >pd || radius_diff_y >pd ) {
-//                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "not in radius");
-//                }
-//            }
-//        }
-//    }
-//
-//    @RequestMapping("/amenities")
-//    @GetMapping
-//    public Response getAmenities(@RequestParam(name = "amenity", required = false) String type,
-//                                 @RequestParam(name = "bbox.tl.x", required = false) Double tlx,
-//                                 @RequestParam(name = "bbox.tl.y", required = false) Double tly,
-//                                 @RequestParam(name = "bbox.br.x", required = false) Double brx,
-//                                 @RequestParam(name = "bbox.br.y", required = false) Double bry,
-//                                 @RequestParam(name = "point.x", required = false) Double px,
-//                                 @RequestParam(name = "point.y", required = false) Double py,
-//                                 @RequestParam(name = "point.d", required = false) Double pd,
-//                                 @RequestParam(name = "take", required = false) Integer take,
-//                                 @RequestParam(name = "skip", required = false, defaultValue = "0") Integer skip){
-//
-//        Map<String, Integer> paging = Map.of(
-//                "take", take,
-//                "total", amenities.size(),
-//                "skip", skip
-//        );
-//        if((tlx != null && tly != null && brx != null && bry != null  && px == null && py == null && pd == null))
-//        {
-//            checkIfCoordInBox( tlx,  tly,  brx,  bry,  amenities);
-//            return new Response(amenities, paging);
-//        }
-//        else if(tlx == null && tly == null && brx == null && bry == null && px != null && py != null && pd != null){
-//
-//            checkWithinRadius(px,py,pd,amenities);
-//            return new Response(amenities, paging);
-//        }
-//        else
-//        {
-//            throw new ResponseStatusException(HttpStatus.BAD_REQUEST , "Invalid endpoints");
-//        }
-//
-//    }
-//
-//
-//    @RequestMapping("/roads")
-//    @GetMapping
-//    public Response getRoads(@RequestParam(name = "road", required = false) String type,
-//                             @RequestParam(name = "bbox.tl.x", required = false) Double tlx,
-//                             @RequestParam(name = "bbox.tl.y", required = false) Double tly,
-//                             @RequestParam(name = "bbox.br.x", required = false) Double brx,
-//                             @RequestParam(name = "bbox.br.y", required = false) Double bry,
-//                             @RequestParam(name = "take", required = false) Integer take,
-//                             @RequestParam(name = "skip", required = false, defaultValue = "0") Integer skip)
-//    {
-//        checkIfCoordInBox( tlx,  tly,  brx,  bry,  roads);
-//
-//        Map<String, Integer> paging = Map.of(
-//                "take", take,
-//                "total", roads.size(),
-//                "skip", skip
-//        );
-//        return new Response(roads, paging);
-//
-//    }
-//
-//
-//
-//
-//    /*private static String PATH = "data/file.osm";
-//    private List<cls_node> nodes = new ArrayList<>();
-//    private List<Relation> relations = new ArrayList<>();
-//    private List<Way> ways = new ArrayList<>();
-//
-//    public List<cls_node> getNodes() {
-//        return nodes;
-//    }
-//
-//    public List<Relation> getRelations() {
-//        return relations;
-//    }
-//
-//    public List<Way> getWays() {
-//        return ways;
-//    }*/
-//}
-//
-//
-//
-//
 

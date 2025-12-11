@@ -576,7 +576,17 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getRanking(RankingRequest request, StreamObserver<RankingResponse> responseObserver) {
         try {
-            List<RankingScore> rankings = dom_data_storage.getRanking(request.getAmenityType(), request.getRankingOrder(),
+            String order;
+            if (request.getRankingOrder().isEmpty()) {
+                order = "desc";
+            } else {
+                order = request.getRankingOrder().toLowerCase();
+                if (!(order.equalsIgnoreCase("asc") || order.equalsIgnoreCase("desc"))) {
+                    responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(order).asRuntimeException());
+                    return;
+                }
+            }
+            List<RankingScore> rankings = dom_data_storage.getRanking(request.getAmenityType(), order,
                     request.getPointX(), request.getPointY());
             List<RankedAmenity> protoResults = new ArrayList<>();
 

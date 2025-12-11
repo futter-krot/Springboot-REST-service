@@ -645,7 +645,6 @@ public class EventController {
         if (id <= 0 || reviewId <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID");
         }
-        //checkAmenityValid(id);
         Review grpc_review = null;
         AmenityRequest request_test = AmenityRequest.newBuilder().setId(id).build();
         try {

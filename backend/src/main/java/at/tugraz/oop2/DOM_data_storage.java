@@ -415,10 +415,16 @@ public class DOM_data_storage {
         return toLocal(new_bbox);
     }
 
-    private Geometry pointToLocal(double lon, double lat) {
-        GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
-        Point new_p = gf.createPoint(new Coordinate(lon, lat));
-        return toLocal(new_p);
+
+    private Geometry pointToLocal(double x, double y) {
+        try {
+            if (TRANSFORM_TO_LOCAL == null) return null;
+            GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
+            Point p = gf.createPoint(new Coordinate(x, y));
+            return JTS.transform(p, TRANSFORM_TO_LOCAL);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private void validateAmenityId(Long amenityID)
@@ -630,14 +636,10 @@ public class DOM_data_storage {
             throw new IllegalArgumentException("Bad Request: Missing/invalid point parameters");
         }
 
-
-        //Geometry p = pointToLocal(px, py);
         Geometry userLoc = pointToLocal(px, py);
-        /*try {
-            userLoc = JTS.transform(p, TRANSFORM_TO_LOCAL);
-        } catch (TransformException e) {
-            throw new RuntimeException(e);
-        }*/
+        if (userLoc == null) {
+            throw new RuntimeException("Could not transform user location. Check CRS configuration.");
+        }
         List<RankingScore> candidates = new ArrayList<>();
         Collection<AmenityData> allAmenities = getAllAmenities();
         for (AmenityData amenity : allAmenities) {
@@ -646,11 +648,15 @@ public class DOM_data_storage {
                 continue;
             }
             double avgStars = getAverageStars(amenity.getId());
-            if (avgStars == 0) continue;
+            if (avgStars == 0.0) continue;
             double distanceMeters = Double.MAX_VALUE;
             try {
                 Geometry amGeomLoc = JTS.transform(amenity.getGeometry(), TRANSFORM_TO_LOCAL);
-                distanceMeters = userLoc.distance(amGeomLoc);
+                if (amGeomLoc != null) {
+                    distanceMeters = userLoc.distance(amGeomLoc);
+                } else {
+                    continue;
+                }
             } catch (TransformException e) {
                 continue;
             }
@@ -672,18 +678,7 @@ public class DOM_data_storage {
             comparator = comparator.reversed();
         }
         candidates.sort(comparator);
-
-
-//        if (!order.isEmpty()) {
-//            if (!order.equals("asc")) {
-//
-//            }
-//        } else {
-//            order = "desc";
-//        }
         return candidates;
     }
-
-
 }
 

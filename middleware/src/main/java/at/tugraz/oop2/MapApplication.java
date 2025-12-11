@@ -10,16 +10,16 @@ public class MapApplication {
     {
         Integer port_number;
         Integer default_port = 8010;
-        List<Integer> reserved_ports = List.of(
-                20, 21, 22, 23, 25, 53, 80, 110, 143,
-                443,4444, 6667, 8080, 9000, 9300, 10000, 50000
-        );
+//        List<Integer> reserved_ports = List.of(
+//                20, 21, 22, 23, 25, 53, 80, 110, 143,
+//                443,4444, 6667, 8080, 9000, 9300, 10000, 50000
+//        );
         String port = System.getenv().getOrDefault("JMAP_MIDDLEWARE_PORT", "8010");
 
         try
         {
             port_number = Integer.parseInt(port);
-            if (port_number < 1 || port_number > 65535 || reserved_ports.contains(port_number)) {
+            if (port_number < 1 || port_number > 65535) {
                 port_number = default_port;
             }
         }

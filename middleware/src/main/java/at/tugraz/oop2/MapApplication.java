@@ -35,9 +35,19 @@ public class MapApplication {
 
         int port_number = checkAndParasePort();
 
-        String port_address = System.getenv().getOrDefault("JMAP_BACKEND_TARGET", "localhost:8020");
+        String port_address = System.getenv().getOrDefault("JMAP_BACKEND_TARGET", "8020");
         MapLogger.middlewareStartup(port_number,port_address);
 
+        try {
+            String[] parts = port_address.split(":");
+
+            if (parts.length != 1) {
+                throw new IllegalArgumentException("Invalid target format" + port_address);
+            }
+
+        } catch (Exception ignored) {
+
+        }
 
         SpringApplication app = new SpringApplication(MapApplication.class);
         app.setDefaultProperties(java.util.Map.of("server.port", port_number));

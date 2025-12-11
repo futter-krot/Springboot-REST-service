@@ -271,7 +271,6 @@ public class DOM_parser
     private Geometry geomToJTS(String type_, List<List<Double>> coords_, Integer number_in_name_)
     {
 
-        //Integer number_in_name = Integer.parseInt(geom.getCrs().getProperties().getName().split(",")[1]);
         Integer number_in_name = number_in_name_;
         String geom_type = type_;
 

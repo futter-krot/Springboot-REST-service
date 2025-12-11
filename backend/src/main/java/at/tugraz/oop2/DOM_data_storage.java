@@ -20,7 +20,6 @@ import org.locationtech.jts.geom.PrecisionModel;
 
 
 public class DOM_data_storage {
-    //private static String PATH = "data/file.osm";
     @Getter
     private List<cls_node> nodes = new ArrayList<>();
     @Getter
@@ -152,8 +151,6 @@ public class DOM_data_storage {
     {
         MapLogger.backendLogAmenitiesRequest();
 
-        //boolean all_amenity_types = (amenity_type != null && !amenity_type.isEmpty());
-
         boolean has_box_parameters   = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
         boolean has_point_parameters = (pointx   != null || pointy   != null || pointd   != null);
         boolean is_box_valid   = (bboxtlx != null && bboxtly != null && bboxbrx != null && bboxbry != null);
@@ -257,11 +254,6 @@ public class DOM_data_storage {
 
         boolean has_bbox = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
 
-        /*if(!has_bbox)
-        {
-            throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
-        }*/
-
         if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
         {
             throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
@@ -305,9 +297,6 @@ public class DOM_data_storage {
                 continue;
             }
         }
-
-//        filtered_roads.sort(Comparator.comparingLong(RoadData::getId));
-
         return filtered_roads;
     }
 

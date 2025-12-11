@@ -37,33 +37,21 @@ public class EventController {
         this.grpcClient = grpcClient;
     }
 
-    //private const DOM_parser dom_parser;
-//
-//    /*public void EventController(){
-//        dom_parser.loadData();
-//    }*/
-//
     private final MapServiceGrpc.MapServiceBlockingStub grpcClient;
 
+    private static final List<String> SUSTENANCE_TYPES = List.of(
+            "bar", "biergarten", "cafe", "fast_food", "food_court", "ice_cream", "pub", "restaurant"
+    );
+
     public boolean validationRules(Amenity amenity) {
-
         Map<String, String> tags = amenity.getTagsMap();
-            if (tags.containsKey("type")) {
-                List<String> sustenance = new ArrayList<>();
-                sustenance.add("bar");
-                sustenance.add("cafe");
-                sustenance.add("fast_food");
-                sustenance.add("food_court");
-                sustenance.add("ice_cream");
-                sustenance.add("pub");
-                sustenance.add("restaurant");
-                sustenance.add("biergarten");
-                if (!sustenance.contains(tags.get("type"))) {
-                    return false;
-                }
-            }
 
-        return true;
+        if (tags.containsKey("amenity")) {
+            String value = tags.get("amenity");
+            return SUSTENANCE_TYPES.contains(value);
+        }
+
+        return false;
     }
 
     @GetMapping("/amenities/{id}")

@@ -731,11 +731,12 @@ public class EventController {
                                                           @RequestParam(name = "x", required = true) Double x,
                                                           @RequestParam(name = "y", required = true ) Double y,
                                                           @RequestParam(name = "rankingOrder", required = false) String rankingOrder) {
+        String safeOrder = (rankingOrder == null) ? "desc" : rankingOrder;
 
         List<RankingClass> rankings = new ArrayList<>();
         RankingRequest request = RankingRequest.newBuilder()
                 .setAmenityType(type)
-                .setRankingOrder(rankingOrder)
+                .setRankingOrder(safeOrder)
                 .setPointX(x)
                 .setPointY(y).build();
         try {

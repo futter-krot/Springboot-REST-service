@@ -753,5 +753,21 @@ public class EventController {
 
         return ResponseEntity.ok(responseBody);
     }
+
+    @GetMapping(value="/tile/{z}/{x}/{y}.png", produces = org.springframework.http.MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte []> getTile(
+            @PathVariable int z,
+            @PathVariable int x,
+            @PathVariable int y,
+            @RequestParam(name="layers", required=false) String layers
+    ){
+        List<String> safe_layers = (layers == null || layers.isBlank())
+                ? List.of("motorway")
+                : Arrays.stream(layers.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+
+        TilesRenderer tr = new TilesRenderer(grpcClient);
+        return tr.draw(x,y,z, safe_layers);
+    }
 }
+
 

@@ -615,4 +615,65 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
     }
+
+    @Override
+    public void getLanduses(GetLandusesRequest request,
+                            StreamObserver<GetLandusesResponse> responseObserver) {
+        try {
+            if (!request.hasBbox()) {
+                responseObserver.onError(Status.INVALID_ARGUMENT
+                        .withDescription("Bbox is required").asRuntimeException());
+                return;
+            }
+
+            BoundingBox bbox = request.getBbox();
+
+            List<LandusesData> matching = dom_data_storage.getLanduses(
+                    request.getLanduseType(),
+                    bbox.getTlX(), bbox.getTlY(),
+                    bbox.getBrX(), bbox.getBrY()
+            );
+
+            long totalResults = matching.size();
+
+            int skip = request.getSkip();
+            int take = request.getTake();
+            if (take <= 0) take = 50;
+            if (skip < 0) skip = 0;
+
+            List<LandusesData> filtered_lu = matching.stream()
+                    .sorted(Comparator.comparingLong(LandusesData::getId))
+                    .skip(skip)
+                    .limit(take)
+                    .toList();
+
+            List<Landuse> grpcLanduses = new ArrayList<>();
+            for (LandusesData lu : filtered_lu)
+            {
+                grpcLanduses.add(
+                        Landuse.newBuilder()
+                                .setId(lu.getId())
+                                .setName(lu.getName() != null ? lu.getName() : "")
+                                .setType(lu.getType())
+                                .setGeojson(GeoJsonConverter.geometryToString(lu.getGeometry()))
+                                .putAllTags(lu.getTags())
+                                .build()
+                );
+            }
+
+            responseObserver.onNext(
+                    GetLandusesResponse.newBuilder()
+                            .addAllLanduses(grpcLanduses)
+                            .setTotalResults(totalResults)
+                            .setSkip(skip)
+                            .setTake(take)
+                            .build()
+            );
+            responseObserver.onCompleted();
+
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL
+                    .withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
 }

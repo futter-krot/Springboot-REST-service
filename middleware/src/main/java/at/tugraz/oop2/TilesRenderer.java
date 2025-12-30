@@ -97,12 +97,44 @@ public class TilesRenderer {
                     try
                     {
                         Geometry geom = reader.read(single_road.getGeojson());
-                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom);
+                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, false);
                     }
                     catch (org.locationtech.jts.io.ParseException e)
                     {
                         continue;
                     }
+                }
+            }
+            else if (layerIsLanduse(layer) || layerIsWater(layer))
+            {
+
+                g2d.setColor(colorByType(layer));
+
+                BoundingBox bbox = BoundingBox.newBuilder()
+                        .setTlX(lon_left).setTlY(lat_top)
+                        .setBrX(lon_right).setBrY(lat_bottom)
+                        .build();
+
+                GetLandusesRequest landuseRequest = GetLandusesRequest.newBuilder()
+                        .setBbox(bbox)
+                        .setLanduseType(layerIsWater(layer) ? "water" : layer)
+                        .setTake(100000)
+                        .setSkip(0)
+                        .build();
+
+                GetLandusesResponse landuseResponse = grpcClient.getLanduses(landuseRequest);
+
+                GeoJsonReader reader = new GeoJsonReader();
+                for (Landuse lu : landuseResponse.getLandusesList()) {
+                    if (lu.getGeojson() == null || lu.getGeojson().isEmpty())
+                    {
+                        continue;
+                    }
+
+                    try {
+                        Geometry geom = reader.read(lu.getGeojson());
+                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true); // FILL!
+                    } catch (org.locationtech.jts.io.ParseException ignored) { }
                 }
             }
             else{
@@ -127,7 +159,18 @@ public class TilesRenderer {
                 || layer.equals("secondary") || layer.equals("road");
     }
 
-    // I dont know if those two functions will be needed
+    private boolean layerIsLanduse(String layer) {
+        return layer.equals("forest") || layer.equals("residential") || layer.equals("vineyard")
+                || layer.equals("grass") || layer.equals("railway");
+    }
+
+    //This function is not really necessary, but it makes the code more readable and consistant.
+    //TODO I have to ask the others if we should keep this.
+    private boolean layerIsWater(String layer) {
+        return layer.equals("water");
+    }
+
+    // I don't know if those two functions will be needed
     private Double tile_x_formula(Double lamda, Double phi, Integer z){
         Double x = 0.0;
         x = Math.floor(((lamda + 180.0)/360.0) * Math.pow(2,z));
@@ -197,7 +240,8 @@ public class TilesRenderer {
         }
     }
 
-    private void drawShape(Graphics2D g2d, Geometry geom, double lon_left, double lon_rigth, double lat_top, double lat_bottom) {
+    private void drawShape(Graphics2D g2d, Geometry geom, double lon_left,
+                           double lon_rigth, double lat_top, double lat_bottom, boolean should_be_filled) {
 
         for (int geom_counter = 0; geom_counter < geom.getNumGeometries(); geom_counter++)
         {
@@ -218,7 +262,16 @@ public class TilesRenderer {
                         lat_top, lat_bottom));
             }
 
-            g2d.draw(path);
+            path.closePath();
+
+            if (should_be_filled)
+            {
+                g2d.fill(path);
+            }
+            else
+            {
+                g2d.draw(path);
+            }
         }
     }
 

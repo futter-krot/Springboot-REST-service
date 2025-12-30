@@ -676,5 +676,13 @@ public class DOM_data_storage {
         candidates.sort(comparator);
         return candidates;
     }
+
+    List<LandusesData> getLanduses(String type,
+                                  double tlx, double tly,
+                                  double brx, double bry)
+    {
+        return null;
+    }
+
 }
 

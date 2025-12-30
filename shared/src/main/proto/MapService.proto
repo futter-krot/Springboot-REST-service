@@ -20,6 +20,16 @@ service MapService {
   rpc GetRoads (GetRoadsRequest) returns (GetRoadsResponse);
   rpc GetReviews (ReviewsRequest) returns (GetReviewsResponse);
   rpc DeleteReviews (ReviewsRequest) returns (google.protobuf.Empty);
+
+  rpc GetLanduses (GetLandusesRequest) returns (GetLandusesResponse);
+}
+
+message Landuse {
+  int64 id = 1;
+  string name = 2;
+  map<string, string> tags = 3;
+  string geojson = 4;
+  string type = 5; // landuse type
 }
 
 message Amenity {
@@ -32,6 +42,18 @@ message Amenity {
 
 message AmenityRequest {
   int64 id = 1;
+}
+
+message GetLandusesRequest {
+  string landuse_type = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+
+  oneof spatial_filter {
+    BoundingBox bbox = 4;
+    RadiusPoint point = 5;
+  }
 }
 
 message Road {
@@ -116,6 +138,14 @@ message RadiusPoint {
   double point_d = 3;
 }
 
+message LandusesRequest {
+  int64 id = 1;
+  string name = 2;
+  map<string, string> tags = 3;
+  string geojson = 4;
+  string type = 5;
+}
+
 message GetAmenitiesRequest {
   string amenity_type = 1;
 
@@ -147,6 +177,14 @@ message GetRoadsRequest {
 
 message GetRoadsResponse {
   repeated Road roads = 1;
+
+  int32 skip = 2;
+  int32 take = 3;
+  int64 total_results = 4;
+}
+
+message GetLandusesResponse {
+  repeated Landuse landuses = 1;
 
   int32 skip = 2;
   int32 take = 3;

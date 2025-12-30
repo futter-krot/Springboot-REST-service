@@ -628,7 +628,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             BoundingBox bbox = request.getBbox();
 
-            List<LandusesData> matching = dom_data_storage.getLanduses(
+            List<LanduseData> matching = dom_data_storage.getLanduses(
                     request.getLanduseType(),
                     bbox.getTlX(), bbox.getTlY(),
                     bbox.getBrX(), bbox.getBrY()
@@ -641,20 +641,24 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             if (take <= 0) take = 50;
             if (skip < 0) skip = 0;
 
-            List<LandusesData> filtered_lu = matching.stream()
-                    .sorted(Comparator.comparingLong(LandusesData::getId))
+            List<LanduseData> filtered_lu = matching.stream()
+                    .sorted(Comparator.comparingLong(LanduseData::getId))
                     .skip(skip)
                     .limit(take)
                     .toList();
 
             List<Landuse> grpcLanduses = new ArrayList<>();
-            for (LandusesData lu : filtered_lu)
+            for (LanduseData lu : filtered_lu)
             {
                 grpcLanduses.add(
                         Landuse.newBuilder()
                                 .setId(lu.getId())
                                 .setName(lu.getName() != null ? lu.getName() : "")
-                                .setType(lu.getType())
+                                .setType(
+                                        lu.isWater()
+                                                ? "water"
+                                                : (lu.getLanduseType() != null ? lu.getLanduseType() : "")
+                                )
                                 .setGeojson(GeoJsonConverter.geometryToString(lu.getGeometry()))
                                 .putAllTags(lu.getTags())
                                 .build()

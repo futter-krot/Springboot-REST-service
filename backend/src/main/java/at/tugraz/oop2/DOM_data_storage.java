@@ -28,11 +28,14 @@ public class DOM_data_storage {
     private List<Way> ways = new ArrayList<>();
 
 
+
     private Map<Long, List<Long>> deletelastId = new HashMap<>();
     private final Map<Long, RoadData> idRoadData = new HashMap<>();
     private final Map<Long, AmenityData> idAmenityData = new HashMap<>();
     @Getter
     private final Map<Long, List<Review_>>   idReview = new HashMap<>();
+    @Getter
+    private final Map<Long, LanduseData> idLanduseData = new HashMap<>();
     private final Map<Long, Ranking> idRanking = new HashMap<>();
 
     private static final CoordinateReferenceSystem SOURCE_CRS;
@@ -79,6 +82,13 @@ public class DOM_data_storage {
         }
         if (uniformElement.getTags().containsKey("highway")) {
             idRoadData.put(uniformElement.getId(), uniformElement);
+        }
+
+        Map<String, String> tags = uniformElement.getTags();
+        if (tags.containsKey("landuse")
+                || tags.containsKey("water")
+                || "water".equals(tags.get("natural"))) {
+            idLanduseData.put(uniformElement.getId(), uniformElement);
         }
     }
 
@@ -677,12 +687,98 @@ public class DOM_data_storage {
         return candidates;
     }
 
-    List<LandusesData> getLanduses(String type,
-                                  double tlx, double tly,
-                                  double brx, double bry)
+    public List<LanduseData> getLanduses(String type,
+                                          Double bboxtlx, Double bboxtly,
+                                          Double bboxbrx, Double bboxbry)
     {
-        return null;
+        boolean has_bbox = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
+
+        if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
+        {
+            throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
+        }
+
+        Geometry local_bbox = null;
+        try
+        {
+            if (has_bbox)
+            {
+                local_bbox = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
+                if (local_bbox == null)
+                {
+                    throw new IllegalArgumentException("Bad Request: Invalid bbox");
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException("Error creating BBOX: " + e.getMessage());
+        }
+
+        boolean filterByType = (type != null && !type.isEmpty());
+
+        List<LanduseData> filtered = new ArrayList<>();
+
+        for (LanduseData lu : idLanduseData.values())
+        {
+            try
+            {
+                if (lu == null)
+                {
+                    continue;
+                }
+
+                Map<String, String> tags = lu.getTags();
+                if (tags == null) continue;
+
+                if (filterByType)
+                {
+                    boolean matches = false;
+
+                    if ("water".equalsIgnoreCase(type))
+                    {
+                        matches = tags.containsKey("water") || "water".equals(tags.get("natural"));
+                    }
+                    else
+                    {
+                        String t = tags.get("landuse");
+                        matches = (t != null && t.equals(type));
+                    }
+
+                    if (!matches)
+                    {
+                        continue;
+                    }
+                }
+
+                Geometry g = lu.getGeometry();
+                if (g == null)
+                {
+                    continue;
+                }
+
+                Geometry localG = toLocal(g);
+                if (localG == null)
+                {
+                    continue;
+                }
+
+                if (has_bbox && !localG.intersects(local_bbox))
+                {
+                    continue;
+                }
+
+                filtered.add(lu);
+            }
+            catch (Exception e)
+            {
+                continue;
+            }
+        }
+
+        return filtered;
     }
+
 
 }
 

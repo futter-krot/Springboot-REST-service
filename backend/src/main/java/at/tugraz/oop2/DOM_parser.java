@@ -140,7 +140,9 @@ public class DOM_parser
 
 
                 boolean is_road = way_tags.containsKey("highway");
-                boolean is_area = "yes".equals(way_tags.get("area")) || way_tags.containsKey("area:highway");
+
+                boolean is_landuse = way_tags.containsKey("landuse") || way_tags.containsKey("water") || "water".equals(way_tags.get("natural"));
+                boolean is_area = "yes".equals(way_tags.get("area")) || way_tags.containsKey("area:highway") || is_landuse;
 
                 String geom_type;
                 if (is_road && !is_area) {

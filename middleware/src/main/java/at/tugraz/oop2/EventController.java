@@ -765,6 +765,8 @@ public class EventController {
                 ? List.of("motorway")
                 : Arrays.stream(layers.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
 
+        MapLogger.backendLogMapRequest(x, y, z, safe_layers);
+
         TilesRenderer tr = new TilesRenderer(grpcClient);
         return tr.draw(x,y,z, safe_layers);
     }

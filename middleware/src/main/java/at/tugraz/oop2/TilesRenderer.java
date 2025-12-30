@@ -24,6 +24,7 @@ public class TilesRenderer {
 
     public ResponseEntity<byte[]> draw(int x, int y, int z, List<String> safe_layers){
 
+
         BufferedImage image = new BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2d = image.createGraphics();
 

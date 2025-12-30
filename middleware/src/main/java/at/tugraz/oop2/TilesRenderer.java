@@ -10,6 +10,7 @@ import java.awt.*;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -24,7 +25,7 @@ public class TilesRenderer {
 
     public ResponseEntity<byte[]> draw(int x, int y, int z, List<String> safe_layers){
 
-
+        List<Long> drawn_ids = new ArrayList<>();
         BufferedImage image = new BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2d = image.createGraphics();
 
@@ -90,6 +91,7 @@ public class TilesRenderer {
                 GeoJsonReader reader = new GeoJsonReader();
                 for (Road single_road : road_response.getRoadsList())
                 {
+                    drawn_ids.add(single_road.getId());
                     if (single_road.getGeojson() == null || single_road.getGeojson().isEmpty())
                     {
                         continue;
@@ -126,7 +128,9 @@ public class TilesRenderer {
                 GetLandusesResponse landuseResponse = grpcClient.getLanduses(landuseRequest);
 
                 GeoJsonReader reader = new GeoJsonReader();
-                for (Landuse lu : landuseResponse.getLandusesList()) {
+                for (Landuse lu : landuseResponse.getLandusesList())
+                {
+                    drawn_ids.add(lu.getId());
                     if (lu.getGeojson() == null || lu.getGeojson().isEmpty())
                     {
                         continue;
@@ -143,6 +147,7 @@ public class TilesRenderer {
             }
         }
 
+        MapLogger.backendLogMapEntities(drawn_ids);
         g2d.dispose();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {

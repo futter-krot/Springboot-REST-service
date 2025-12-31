@@ -643,7 +643,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                     .setTotalArea(usage.get(0).getTotalArea())
                     .build();
 
-            responseObserver.onNext( response);
+            responseObserver.onNext(response);
             responseObserver.onCompleted();
 
         } catch (java.util.NoSuchElementException e) {

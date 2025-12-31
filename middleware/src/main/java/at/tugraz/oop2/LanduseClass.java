@@ -5,9 +5,10 @@ import lombok.Value;
 
 @Data
 @Value
-public class Landuse {
+public class LanduseClass {
     String type;
-    Double area;
     Double share;
+    Double area;
+
 
 }

@@ -1,12 +1,13 @@
 package at.tugraz.oop2;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Value;
 import org.locationtech.jts.geom.Geometry;
 
 import java.util.Map;
 @Data
-@Value
+@AllArgsConstructor
 public class LanduseData {
     String type;
     Double area;

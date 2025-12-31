@@ -733,15 +733,13 @@ public class DOM_data_storage {
                     if (!polygon.isValid()) polygon = polygon.buffer(0);
                     intersection = bbox.intersection(polygon);
                     area = intersection.getArea();
-
-
                 } catch (TransformException e) {
                     throw new RuntimeException(e);
                 }
-                if (new_bbox.intersects(relation.getGeometry()) && area > 0) {
-                    System.out.println("intersection found");
+                if (new_bbox.intersects(relation.getGeometry()) && area > 0 && area != totalArea) {
+                    String type = relation.getTags().get("landuse");
                     double share = area / totalArea;
-                    LanduseData landuse = new LanduseData("garages", area, share, totalArea);//change later
+                    LanduseData landuse = new LanduseData(type, area, share, totalArea);
                     usage.add(landuse);
                 }
             }
@@ -761,11 +759,27 @@ public class DOM_data_storage {
                         throw new RuntimeException(e);
                     }
 
-                    if (new_bbox.intersects(way.getJTS()) && area > 0) {
-                        //System.out.println("intersection found");
+                    if (new_bbox.intersects(way.getJTS()) && area > 0 && area != totalArea) {
+                        String type = way.getTags().get("landuse");
                         double share = area / totalArea;
-                        LanduseData landuse = new LanduseData("garages", area, share, totalArea);//change later
-                        usage.add(landuse);
+                        LanduseData landuse = null;
+                        Integer found = 0;
+                        for (LanduseData existing : usage) {
+                            if (existing != null && existing.getType().equals(type)) {
+                                double new_area = existing.getArea()+area;
+                                double new_share = new_area / totalArea;
+                                existing.setArea(new_area);
+                                existing.setShare(new_share);
+                                existing.setType(type);
+                                 //landuse = new LanduseData(type, existing.getArea()+area, new_share, totalArea);
+                                found = 1;
+                                break;
+                                }
+                            }
+                        if(found == 0) {
+                            landuse = new LanduseData(type, area, share, totalArea);
+                            usage.add(landuse);
+                        }
                     }
                 }
             }

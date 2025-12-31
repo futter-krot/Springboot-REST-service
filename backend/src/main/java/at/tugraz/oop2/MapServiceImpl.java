@@ -617,67 +617,43 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     }
 
     @Override
-    public void getLanduses(GetLandusesRequest request,
-                            StreamObserver<GetLandusesResponse> responseObserver) {
+    public void getLanduses(GetLandusesRequest request, StreamObserver<GetLandusesResponse> responseObserver) {
+        BoundingBox bbox = request.getBbox();
+        List<LanduseData> usage = dom_data_storage.getLanduses(bbox.getTlX(), bbox.getTlY(), bbox.getBrX(), bbox.getBrY());
+
+        if (!request.hasBbox()) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Bbox is required").asRuntimeException());
+        }
+
         try {
-            if (!request.hasBbox()) {
-                responseObserver.onError(Status.INVALID_ARGUMENT
-                        .withDescription("Bbox is required").asRuntimeException());
-                return;
+            BoundingBox b = request.getBbox();
+            List<Landuse> protoResults = new ArrayList<>();
+            for (LanduseData u : usage) {
+
+                Landuse temp = Landuse.newBuilder()
+                        .setType(u.getType())
+                        .setArea(u.getArea())
+                        .setShare(u.getShare())
+                        .build();
+                protoResults.add(temp);
             }
 
-            BoundingBox bbox = request.getBbox();
+            GetLandusesResponse response = GetLandusesResponse.newBuilder()
+                    .addAllLanduses(protoResults)
+                    .setTotalArea(usage.get(0).getTotalArea())
+                    .build();
 
-            List<LanduseData> matching = dom_data_storage.getLanduses(
-                    request.getLanduseType(),
-                    bbox.getTlX(), bbox.getTlY(),
-                    bbox.getBrX(), bbox.getBrY()
-            );
-
-            long totalResults = matching.size();
-
-            int skip = request.getSkip();
-            int take = request.getTake();
-            if (take <= 0) take = 50;
-            if (skip < 0) skip = 0;
-
-            List<LanduseData> filtered_lu = matching.stream()
-                    .sorted(Comparator.comparingLong(LanduseData::getId))
-                    .skip(skip)
-                    .limit(take)
-                    .toList();
-
-            List<Landuse> grpcLanduses = new ArrayList<>();
-            for (LanduseData lu : filtered_lu)
-            {
-                grpcLanduses.add(
-                        Landuse.newBuilder()
-                                .setId(lu.getId())
-                                .setName(lu.getName() != null ? lu.getName() : "")
-                                .setType(
-                                        lu.isWater()
-                                                ? "water"
-                                                : (lu.getLanduseType() != null ? lu.getLanduseType() : "")
-                                )
-                                .setGeojson(GeoJsonConverter.geometryToString(lu.getGeometry()))
-                                .putAllTags(lu.getTags())
-                                .build()
-                );
-            }
-
-            responseObserver.onNext(
-                    GetLandusesResponse.newBuilder()
-                            .addAllLanduses(grpcLanduses)
-                            .setTotalResults(totalResults)
-                            .setSkip(skip)
-                            .setTake(take)
-                            .build()
-            );
+            responseObserver.onNext( response);
             responseObserver.onCompleted();
 
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
-            responseObserver.onError(Status.INTERNAL
-                    .withDescription(e.getMessage()).asRuntimeException());
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
     }
+
+
 }

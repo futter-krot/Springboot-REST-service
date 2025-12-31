@@ -85,11 +85,11 @@ public class DOM_data_storage {
         }
 
         Map<String, String> tags = uniformElement.getTags();
-        if (tags.containsKey("landuse")
-                || tags.containsKey("water")
-                || "water".equals(tags.get("natural"))) {
-            idLanduseData.put(uniformElement.getId(), uniformElement);
-        }
+//        if (tags.containsKey("landuse")
+//                || tags.containsKey("water")
+//                || "water".equals(tags.get("natural"))) {
+//            idLanduseData.put(uniformElement.getId(), uniformElement);
+//        }
     }
 
 
@@ -687,96 +687,90 @@ public class DOM_data_storage {
         return candidates;
     }
 
-    public List<LanduseData> getLanduses(String type,
-                                          Double bboxtlx, Double bboxtly,
-                                          Double bboxbrx, Double bboxbry)
-    {
+    public List<LanduseData> getLanduses(Double bboxtlx, Double bboxtly, Double bboxbrx, Double bboxbry) {
         boolean has_bbox = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
 
-        if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
-        {
+        if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry)) {
             throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
         }
 
-        Geometry local_bbox = null;
-        try
-        {
-            if (has_bbox)
-            {
-                local_bbox = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
-                if (local_bbox == null)
-                {
-                    throw new IllegalArgumentException("Bad Request: Invalid bbox");
-                }
-            }
+        List<LanduseData> usage = new ArrayList<>();
+        LanduseData landusage = null;
+        Polygon new_bbox = null;
+        try {
+            GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
+            Coordinate[] coords = new Coordinate[]
+                    {
+                            new Coordinate(bboxtlx, bboxtly),
+                            new Coordinate(bboxbrx, bboxtly),
+                            new Coordinate(bboxbrx, bboxbry),
+                            new Coordinate(bboxtlx, bboxbry),
+                            new Coordinate(bboxtlx, bboxtly)
+                    };
+            new_bbox = gf.createPolygon(coords);
         }
-        catch (Exception e)
-        {
+        catch (Exception e) {
             throw new RuntimeException("Error creating BBOX: " + e.getMessage());
         }
 
-        boolean filterByType = (type != null && !type.isEmpty());
+        double totalArea = 0;
+        Geometry bbox = null;
+        try {
+            bbox = JTS.transform(new_bbox, TRANSFORM_TO_LOCAL);
+            totalArea = bbox.getArea();
+        }
+        catch (TransformException e) {
+            throw new RuntimeException("Error creating BBOX: " + e.getMessage());
+        }
 
-        List<LanduseData> filtered = new ArrayList<>();
 
-        for (LanduseData lu : idLanduseData.values())
-        {
-            try
-            {
-                if (lu == null)
-                {
-                    continue;
+        double area ;
+        for (Relation relation : relations) {
+            if (relation.getTags().containsKey("landuse")) {
+                Geometry intersection = null;
+                try {
+                    Geometry polygon = JTS.transform(relation.getGeometry(), TRANSFORM_TO_LOCAL);
+                    if (!polygon.isValid()) polygon = polygon.buffer(0);
+                    intersection = bbox.intersection(polygon);
+                    area = intersection.getArea();
+
+
+                } catch (TransformException e) {
+                    throw new RuntimeException(e);
                 }
-
-                Map<String, String> tags = lu.getTags();
-                if (tags == null) continue;
-
-                if (filterByType)
-                {
-                    boolean matches = false;
-
-                    if ("water".equalsIgnoreCase(type))
-                    {
-                        matches = tags.containsKey("water") || "water".equals(tags.get("natural"));
-                    }
-                    else
-                    {
-                        String t = tags.get("landuse");
-                        matches = (t != null && t.equals(type));
-                    }
-
-                    if (!matches)
-                    {
-                        continue;
-                    }
+                if (new_bbox.intersects(relation.getGeometry()) && area > 0) {
+                    System.out.println("intersection found");
+                    double share = area / totalArea;
+                    LanduseData landuse = new LanduseData("garages", area, share, totalArea);//change later
+                    usage.add(landuse);
                 }
-
-                Geometry g = lu.getGeometry();
-                if (g == null)
-                {
-                    continue;
-                }
-
-                Geometry localG = toLocal(g);
-                if (localG == null)
-                {
-                    continue;
-                }
-
-                if (has_bbox && !localG.intersects(local_bbox))
-                {
-                    continue;
-                }
-
-                filtered.add(lu);
-            }
-            catch (Exception e)
-            {
-                continue;
             }
         }
 
-        return filtered;
+        for (Way way : ways) {
+            if (way.getTags().containsKey("landuse")) {
+                if (new_bbox.intersects(way.getJTS())) {
+                    Geometry intersection = null;
+                    try {
+                        Geometry polygon = JTS.transform(way.getJTS(), TRANSFORM_TO_LOCAL);
+                        if (!polygon.isValid()) polygon = polygon.buffer(0);
+                        intersection = bbox.intersection(polygon);
+                        area = intersection.getArea();
+
+                    } catch (TransformException e) {
+                        throw new RuntimeException(e);
+                    }
+
+                    if (new_bbox.intersects(way.getJTS()) && area > 0) {
+                        //System.out.println("intersection found");
+                        double share = area / totalArea;
+                        LanduseData landuse = new LanduseData("garages", area, share, totalArea);//change later
+                        usage.add(landuse);
+                    }
+                }
+            }
+        }
+        return usage;
     }
 
 

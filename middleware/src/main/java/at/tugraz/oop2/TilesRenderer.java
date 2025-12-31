@@ -111,36 +111,36 @@ public class TilesRenderer {
             else if (layerIsLanduse(layer) || layerIsWater(layer))
             {
 
-                g2d.setColor(colorByType(layer));
-
-                BoundingBox bbox = BoundingBox.newBuilder()
-                        .setTlX(lon_left).setTlY(lat_top)
-                        .setBrX(lon_right).setBrY(lat_bottom)
-                        .build();
-
-                GetLandusesRequest landuseRequest = GetLandusesRequest.newBuilder()
-                        .setBbox(bbox)
-                        .setLanduseType(layerIsWater(layer) ? "water" : layer)
-                        .setTake(100000)
-                        .setSkip(0)
-                        .build();
-
-                GetLandusesResponse landuseResponse = grpcClient.getLanduses(landuseRequest);
-
-                GeoJsonReader reader = new GeoJsonReader();
-                for (Landuse lu : landuseResponse.getLandusesList())
-                {
-                    drawn_ids.add(lu.getId());
-                    if (lu.getGeojson() == null || lu.getGeojson().isEmpty())
-                    {
-                        continue;
-                    }
-
-                    try {
-                        Geometry geom = reader.read(lu.getGeojson());
-                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true); // FILL!
-                    } catch (org.locationtech.jts.io.ParseException ignored) { }
-                }
+//                g2d.setColor(colorByType(layer));
+//
+//                BoundingBox bbox = BoundingBox.newBuilder()
+//                        .setTlX(lon_left).setTlY(lat_top)
+//                        .setBrX(lon_right).setBrY(lat_bottom)
+//                        .build();
+//
+//                GetLandusesRequest landuseRequest = GetLandusesRequest.newBuilder()
+//                        .setBbox(bbox)
+//                        .setLanduseType(layerIsWater(layer) ? "water" : layer)
+//                        .setTake(100000)
+//                        .setSkip(0)
+//                        .build();
+//
+//                GetLandusesResponse landuseResponse = grpcClient.getLanduses(landuseRequest);
+//
+//                GeoJsonReader reader = new GeoJsonReader();
+//                for (Landuse lu : landuseResponse.getLandusesList())
+//                {
+//                    drawn_ids.add(lu.getId());
+//                    if (lu.getGeojson() == null || lu.getGeojson().isEmpty())
+//                    {
+//                        continue;
+//                    }
+//
+//                    try {
+//                        Geometry geom = reader.read(lu.getGeojson());
+//                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true); // FILL!
+//                    } catch (org.locationtech.jts.io.ParseException ignored) { }
+//                }
             }
             else{
                 continue;

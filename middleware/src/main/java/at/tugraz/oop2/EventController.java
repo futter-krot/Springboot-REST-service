@@ -770,6 +770,56 @@ public class EventController {
         TilesRenderer tr = new TilesRenderer(grpcClient);
         return tr.draw(x,y,z, safe_layers);
     }
+    @GetMapping("/usage")
+    public  ResponseEntity<List<Landuse>> getLanduse(@RequestParam(name = "bbox.tl.x", required = false) Double tlx,
+                                                     @RequestParam(name = "bbox.tl.y", required = false) Double tly,
+                                                     @RequestParam(name = "bbox.br.x", required = false) Double brx,
+                                                     @RequestParam(name = "bbox.br.y", required = false) Double bry) {
+
+        BoundingBox boundingBox = null;
+//        GetLandusesRequest request;
+//        List <Landuse> usage_list = new ArrayList<>();
+//        int total_results = 0;
+//        List<Landuse> usage = new ArrayList<>();
+//        if (tlx != null && tly != null && brx != null && bry != null) {
+//            boundingBox = BoundingBox.newBuilder().
+//                    setTlX(tlx).
+//                    setTlY(tly).
+//                    setBrX(brx).
+//                    setBrY(bry).
+//                    build();
+//
+//            request = GetLandusesRequest.newBuilder().setBbox(boundingBox).build();
+//        } else {
+//            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+//        }
+//
+////        try {
+//            GetLandusesResponse grcp_usage = grpcClient.getLanduses(request);
+//            for (Landuse r : grcp_usage.getLandusesList()) {
+//                if (r != null) {
+//                    Landuse list = new Landuse(
+//                            r.getType(),
+//                            r.getArea(),
+//                            r.getShare());
+//                    usage_list.add(list);
+//                }
+//            }
+//
+//        } catch (io.grpc.StatusRuntimeException e) {
+//            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+//                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+//            }
+//            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+//                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+//            }
+//            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+//        } catch (Exception ex) {
+//            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
+//        }
+//        return ResponseEntity.ok(usage_list); // missing wrapper... make later
+        return  null;
+    }
 }
 
 

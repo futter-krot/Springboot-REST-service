@@ -4,7 +4,7 @@ import org.locationtech.jts.geom.Geometry;
 
 import java.util.Map;
 
-public class UniformElement implements RoadData, AmenityData, LanduseData {
+public class UniformElement implements RoadData, AmenityData {
 
     private final OsmElement osmElement;
 
@@ -28,16 +28,16 @@ public class UniformElement implements RoadData, AmenityData, LanduseData {
     @Override
     public long[] getChildIds() { return osmElement.getNodeRefs(); }
 
-    @Override
-    public String getLanduseType()
-    {
-        return osmElement.getTags().get("landuse");
-    }
-
-    @Override
-    public boolean isWater()
-    {
-        Map<String,String> t = osmElement.getTags();
-        return t.containsKey("water") || "water".equals(t.get("natural"));
-    }
+//    @Override
+//    public String getLanduseType()
+//    {
+//        return osmElement.getTags().get("landuse");
+//    }
+//
+//    @Override
+//    public boolean isWater()
+//    {
+//        Map<String,String> t = osmElement.getTags();
+//        return t.containsKey("water") || "water".equals(t.get("natural"));
+//    }
 }

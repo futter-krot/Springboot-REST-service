@@ -1,16 +1,18 @@
 package at.tugraz.oop2;
 
+import lombok.Data;
+import lombok.Value;
 import org.locationtech.jts.geom.Geometry;
 
 import java.util.Map;
-
-public interface LanduseData {
-    long getId();
-    String getName();
-    Geometry getGeometry();
-    Map<String, String> getTags();
-    String getLanduseType();  // forest, residential, vineyard, grass, railway, ...
-    boolean isWater();        // für "key water" / natural=water
+@Data
+@Value
+public class LanduseData {
+    String type;
+    Double area;
+    Double share;
+    Double totalArea;
+    // boolean isWater();        // für "key water" / natural=water ?????
 }
 
 

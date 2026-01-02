@@ -784,6 +784,9 @@ public class DOM_data_storage {
                 }
             }
         }
+
+        Comparator<LanduseData> comparator = Comparator.comparingDouble(LanduseData::getShare);
+        usage.sort(comparator);
         return usage;
     }
 

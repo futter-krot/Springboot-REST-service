@@ -770,7 +770,7 @@ public class EventController {
         return tr.draw(x,y,z, safe_layers);
     }
     @GetMapping("/usage")
-    public  ResponseEntity<List<LanduseClass>> getLanduse(@RequestParam(name = "bbox.tl.x", required = false) Double tlx,
+    public  ResponseEntity <Map<String, Object>> getLanduse(@RequestParam(name = "bbox.tl.x", required = false) Double tlx,
                                                           @RequestParam(name = "bbox.tl.y", required = false) Double tly,
                                                           @RequestParam(name = "bbox.br.x", required = false) Double brx,
                                                           @RequestParam(name = "bbox.br.y", required = false) Double bry) {
@@ -816,7 +816,11 @@ public class EventController {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
         }
-        return ResponseEntity.ok(usage_list); // missing wrapper... make later
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("area", grcp_usage.getTotalArea());
+        response.put("usages", usage_list);
+        return ResponseEntity.ok(response);
 
     }
 }

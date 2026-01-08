@@ -15,6 +15,7 @@ service MapService {
   rpc DeleteReview (ReviewRequest) returns (google.protobuf.Empty);
   rpc GetRanking (RankingRequest) returns (RankingResponse);
   rpc GetLanduses (GetLandusesRequest) returns (GetLandusesResponse);
+  rpc GetLanduseGeometries (GetLanduseGeometriesRequest) returns (GetLanduseGeometriesResponse);
 
   // multiples (no streaming)
   rpc GetAmenities (GetAmenitiesRequest) returns (GetAmenitiesResponse);
@@ -28,6 +29,28 @@ message Landuse {
   double area = 1;
   double share = 2;
   string type = 3;
+}
+
+message LanduseGeometry {
+  int64 id = 1;
+  string name = 2;
+  map<string, string> tags = 3;
+  string geojson = 4;
+  string type = 5;
+}
+
+message GetLanduseGeometriesRequest {
+  BoundingBox bbox = 1;
+  string landuse_type = 2;
+  int32 skip = 3;
+  int32 take = 4;
+}
+
+message GetLanduseGeometriesResponse {
+  repeated LanduseGeometry landuses = 1;
+  int64 total_results = 2;
+  int32 skip = 3;
+  int32 take = 4;
 }
 
 message Amenity {

@@ -734,14 +734,28 @@ public class DOM_data_storage {
         for (Relation relation : relations) {
             if (relation.getTags().containsKey("landuse")) {
                 Geometry intersection = null;
+                Geometry polygon = null;
                 try {
-                    Geometry polygon = JTS.transform(relation.getGeometry(), TRANSFORM_TO_LOCAL);
-                    if (!polygon.isValid()) polygon = polygon.buffer(0);
-                    intersection = bbox.intersection(polygon);
-                    area = intersection.getArea();
-                } catch (TransformException e) {
-                    throw new RuntimeException(e);
+                     polygon = JTS.transform(relation.getGeometry(), TRANSFORM_TO_LOCAL);
                 }
+                catch (TransformException e) {
+                    throw new RuntimeException("Error creating Polygon" + e.getMessage());
+                }
+                    Geometry polygon_to_intersect = polygon;
+                    if (!polygon.isValid()) {
+                        Geometry temp = polygon.buffer(0);
+                        polygon_to_intersect = temp;
+                    }
+
+                    try {
+                        intersection = bbox.intersection(polygon);
+                    } catch (Exception e) {
+                        intersection = bbox.intersection(polygon_to_intersect);
+                    }
+
+                     //double area = polygon.getArea();
+                      area = intersection.getArea();
+
                 if (new_bbox.intersects(relation.getGeometry()) && area > 0 && area != totalArea) {
                     String type = relation.getTags().get("landuse");
                     double share = area / totalArea;
@@ -766,24 +780,25 @@ public class DOM_data_storage {
                         landuse = new LanduseData(type, area, share, totalArea);
                         usage.add(landuse);
                     }
-                   }
+                }
             }
         }
         for (Way way : ways) {
             if (way.getTags().containsKey("landuse")) {
                 if (new_bbox.intersects(way.getJTS())) {
                     Geometry intersection = null;
+                    Geometry polygon_buffer = null;
+                    Geometry polygon = null;
                     try {
-                        Geometry polygon = JTS.transform(way.getJTS(), TRANSFORM_TO_LOCAL);
-                        if (!polygon.isValid()) polygon = polygon.buffer(0);
-                        intersection = bbox.intersection(polygon);
-                        area = intersection.getArea();
+                         polygon = JTS.transform(way.getJTS(), TRANSFORM_TO_LOCAL);
 
                     } catch (TransformException e) {
                         throw new RuntimeException(e);
                     }
-
+                    intersection = bbox.intersection(polygon);
+                    area = intersection.getArea();
                     if (new_bbox.intersects(way.getJTS()) && area > 0 && area != totalArea) {
+
                         String type = way.getTags().get("landuse");
                         double share = area / totalArea;
                         LanduseData landuse = null;
@@ -796,11 +811,11 @@ public class DOM_data_storage {
                                 existing.setArea(new_area);
                                 existing.setShare(new_share);
                                 existing.setType(type);
-                                 //landuse = new LanduseData(type, existing.getArea()+area, new_share, totalArea);
+                                //landuse = new LanduseData(type, existing.getArea()+area, new_share, totalArea);
                                 found = 1;
                                 break;
-                                }
                             }
+                        }
                         if(found == 0) {
                             landuse = new LanduseData(type, area, share, totalArea);
                             usage.add(landuse);
@@ -810,12 +825,13 @@ public class DOM_data_storage {
             }
         }
         if(!usage.isEmpty()) {
-        Comparator<LanduseData> comparator = Comparator.comparingDouble(LanduseData::getShare);
-        usage.sort(comparator);}
+            Comparator<LanduseData> comparator = Comparator.comparingDouble(LanduseData::getShare);
+            usage.sort(comparator);}
         else {
             usage.add( new LanduseData(null, null, null, totalArea));}
         return usage;
     }
+
 
     public Graph makeGraph()
     {

@@ -769,7 +769,6 @@ public class DOM_data_storage {
                    }
             }
         }
-
         for (Way way : ways) {
             if (way.getTags().containsKey("landuse")) {
                 if (new_bbox.intersects(way.getJTS())) {
@@ -810,9 +809,11 @@ public class DOM_data_storage {
                 }
             }
         }
-
+        if(!usage.isEmpty()) {
         Comparator<LanduseData> comparator = Comparator.comparingDouble(LanduseData::getShare);
-        usage.sort(comparator);
+        usage.sort(comparator);}
+        else {
+            usage.add( new LanduseData(null, null, null, totalArea));}
         return usage;
     }
 
@@ -1063,7 +1064,6 @@ final double total_speed = 0;
         }
         return new Routes(length,time, id_roads);
     }
-
 
 }
 

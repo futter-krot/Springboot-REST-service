@@ -625,13 +625,14 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
         try {
             List<Landuse> protoResults = new ArrayList<>();
             for (LanduseData u : usage) {
-
-                Landuse temp = Landuse.newBuilder()
-                        .setType(u.getType())
-                        .setArea(u.getArea())
-                        .setShare(u.getShare())
-                        .build();
-                protoResults.add(temp);
+                if(u.getArea() != null) {
+                    Landuse temp = Landuse.newBuilder()
+                            .setType(u.getType())
+                            .setArea(u.getArea())
+                            .setShare(u.getShare())
+                            .build();
+                    protoResults.add(temp);
+                }
             }
 
             GetLandusesResponse response = GetLandusesResponse.newBuilder()

@@ -702,7 +702,6 @@ public class DOM_data_storage {
         }
 
         List<LanduseData> usage = new ArrayList<>();
-        LanduseData landusage = null;
         Polygon new_bbox = null;
         try {
             GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
@@ -746,9 +745,28 @@ public class DOM_data_storage {
                 if (new_bbox.intersects(relation.getGeometry()) && area > 0 && area != totalArea) {
                     String type = relation.getTags().get("landuse");
                     double share = area / totalArea;
-                    LanduseData landuse = new LanduseData(type, area, share, totalArea);
-                    usage.add(landuse);
-                }
+//                    LanduseData landuse = new LanduseData(type, area, share, totalArea);
+//                    usage.add(landuse);
+                    LanduseData landuse = null;
+                    Integer found = 0;
+                    for (LanduseData existing : usage) {
+                        if (existing != null && existing.getType().equals(type)) {
+
+                            double new_area = existing.getArea()+area;
+                            double new_share = new_area / totalArea;
+                            existing.setArea(new_area);
+                            existing.setShare(new_share);
+                            existing.setType(type);
+                            //landuse = new LanduseData(type, existing.getArea()+area, new_share, totalArea);
+                            found = 1;
+                            break;
+                        }
+                    }
+                    if(found == 0) {
+                        landuse = new LanduseData(type, area, share, totalArea);
+                        usage.add(landuse);
+                    }
+                   }
             }
         }
 
@@ -775,6 +793,7 @@ public class DOM_data_storage {
                             if (existing != null && existing.getType().equals(type)) {
                                 double new_area = existing.getArea()+area;
                                 double new_share = new_area / totalArea;
+
                                 existing.setArea(new_area);
                                 existing.setShare(new_share);
                                 existing.setType(type);

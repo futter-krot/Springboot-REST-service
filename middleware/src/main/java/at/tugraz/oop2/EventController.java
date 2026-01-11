@@ -91,10 +91,8 @@ public class EventController {
             String geoJson = geom_writer.write(grpc_geom);
 
             ObjectMapper mapper = new ObjectMapper();
-            TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
-            };
+            TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
             Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
-
             road = new RoadClass(grpc_road.getName(),
                     grpc_road.getId(),
                     geom_map,
@@ -841,19 +839,17 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
     GetRoutesResponse grcp_usage = null;
     try {
          grcp_usage = grpcClient.getRoutes(request);
-        ObjectMapper mapper = new ObjectMapper();
+        //ObjectMapper mapper = new ObjectMapper();
         for (Road r : grcp_usage.getRoadsList()) {
             if (r != null) {
+                GeoJsonReader geom_reader = new GeoJsonReader();
+                Geometry grpc_geom = geom_reader.read(r.getGeojson());
+                GeoJsonWriter geom_writer = new GeoJsonWriter();
+                String geoJson = geom_writer.write(grpc_geom);
+
+                ObjectMapper mapper = new ObjectMapper();
                 TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
-                String geostring = r.getGeojson();
-                Map<String, Object> geom_map;
-
-                if (geostring == null || geostring.isEmpty()) {
-                    geom_map = new HashMap<>();
-                } else {
-
-                    geom_map = mapper.readValue(geostring, ref_geom);
-                }
+                Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
                 RoadClass road = new RoadClass(r.getName(),
                         r.getId(),
                         geom_map,
@@ -879,7 +875,7 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
         throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
     }
 
-    Map<String, Object> response = new HashMap<>();
+    Map<String, Object> response = new LinkedHashMap<>();
     response.put("length", grcp_usage.getLength());
     response.put("time", grcp_usage.getTime());
     response.put("roads", roads);

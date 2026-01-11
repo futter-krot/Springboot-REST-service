@@ -3,18 +3,13 @@ package at.tugraz.oop2;
 import lombok.Getter;
 
 
-import org.geotools.feature.DefaultFeatureCollection;
-import org.geotools.feature.simple.SimpleFeatureBuilder;
-import org.geotools.feature.simple.SimpleFeatureTypeBuilder;
-import org.geotools.graph.build.GraphGenerator;
+
 import org.geotools.graph.build.basic.BasicGraphBuilder;
-import org.geotools.graph.build.basic.BasicGraphGenerator;
 import org.geotools.graph.path.DijkstraShortestPathFinder;
 import org.geotools.graph.path.Path;
 import org.geotools.graph.structure.Edge;
 import org.geotools.graph.structure.Graph;
 import org.geotools.graph.structure.Node;
-import org.geotools.graph.structure.basic.BasicGraph;
 import org.geotools.graph.traverse.standard.DijkstraIterator;
 import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.*;
@@ -48,7 +43,7 @@ public class DOM_data_storage {
     private final Map<Long, List<Review_>>   idReview = new HashMap<>();
     @Getter
     private final Map<Long, LanduseData> idLanduseData = new HashMap<>();
-    private Graph graph = new BasicGraph();
+    private static  Graph graph;
 
     private static final CoordinateReferenceSystem SOURCE_CRS;
     private static final CoordinateReferenceSystem TARGET_CRS;
@@ -86,8 +81,6 @@ public class DOM_data_storage {
         processNodes(nodes);
         processWays(ways);
         processRelations(relations);
-
-        graph = makeGraph();
     }
 
     public void checkIfContains(UniformElement uniformElement) {
@@ -806,6 +799,8 @@ public class DOM_data_storage {
 
     public Graph makeGraph()
     {
+
+        //System.out.println("made graph");
         Map<Long, Integer> counter = new HashMap<>();
 
         for (Way way : ways) {
@@ -934,17 +929,6 @@ public class DOM_data_storage {
         return graph = builder.getGraph();
     }
 
-    public RoadData findRoadbyID(Long id)
-    {
-        RoadData road_found = null;
-        for (RoadData road : idRoadData.values()) {
-            if(id == road.getId())
-            {
-                road_found = road;
-            }
-        }
-        return road_found;
-    }
 
     public Node findNodebyId(Graph graph,Long id)
     {
@@ -976,6 +960,12 @@ public class DOM_data_storage {
     }
     public Routes getRoutes(Long from, Long to, String weighting) {
 
+        Graph graph_test = graph;
+        if (graph_test == null) {
+            graph_test = makeGraph();
+            graph = graph_test;
+        }
+
         if (from == null || to == null) {
             throw new IllegalArgumentException("Bad Request: Missing/invalid parameters");
         }
@@ -1005,8 +995,6 @@ final double total_speed = 0;
         };
         Node end = findNodebyId(graph,to);
 
-
-
         DijkstraShortestPathFinder pf = new DijkstraShortestPathFinder(graph, start, weighter);
         pf.calculate();
         Path pathto = pf.getPath(end);
@@ -1022,12 +1010,12 @@ final double total_speed = 0;
         List<RoadData> id_roads = new ArrayList<>();
 
         for (int i = 0; i < path.size() - 1; i++) {
-            Node fro = path.get(i);
-            Node t = path.get(i + 1);
-            for(Edge e: fro.getEdges())
+            Node from_temp = path.get(i);
+            Node to_temp = path.get(i + 1);
+            for(Edge e: from_temp.getEdges())
             {
                 Object data = e.getObject();
-                if(e.getOtherNode(fro) == t)
+                if(e.getOtherNode(from_temp) == to_temp)
                 {
                     DataEdge nd = (DataEdge) data;
                     if(weighting.equals("time"))length += nd.getWeigth();
@@ -1036,7 +1024,7 @@ final double total_speed = 0;
                     {
                         edges_dest.put(nd.getId(), totalDist);
                         //System.out.println("Edge from " +fro.getObject() + " to " + t.getObject() + ": " + nd.getId()+ " , "+nd.getWeigth());
-                        RoadData road = findRoadbyID(nd.getId());
+                        RoadData road = getRoadById(nd.getId());
                         if(!edges_doubles.contains(road.getId()))
                         {
                             id_roads.add(road);

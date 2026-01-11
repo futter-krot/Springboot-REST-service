@@ -70,14 +70,12 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             Geometry geometry = road.getGeometry();
             String geojson = GeoJsonConverter.geometryToString(geometry);
-
             Road.Builder roadBuilder = Road.newBuilder()
                     .setId(road.getId())
                     .setName(road.getName() != null ? road.getName() : "")
                     .setType(road.getHighwayType())
                     .setGeojson(GeoJsonConverter.geometryToString(road.getGeometry()))
                     .putAllTags(road.getTags());
-
             long[] childIds = road.getChildIds();
             if (childIds != null) {
                 for (long id : childIds) {
@@ -165,7 +163,6 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             for (RoadData road : filtered_roads) {
                 try {
-
                     Road.Builder roadBuilder = Road.newBuilder()
                             .setId(road.getId())
                             .setName(road.getName() != null ? road.getName() : "")
@@ -659,7 +656,6 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             List<Road> protoResults = new ArrayList<>();
             for (RoadData r : route.getRoads()) {
-
                 Road.Builder temp = Road.newBuilder()
                         .setId(r.getId())
                         .setName(r.getName() != null ? r.getName() : "")

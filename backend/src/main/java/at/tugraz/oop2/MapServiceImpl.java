@@ -626,7 +626,6 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
         }
 
         try {
-            BoundingBox b = request.getBbox();
             List<Landuse> protoResults = new ArrayList<>();
             for (LanduseData u : usage) {
 
@@ -654,6 +653,43 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
     }
+    public void getRoutes(GetRoutesRequest request, StreamObserver<GetRoutesResponse> responseObserver) {
+        try {
+            Routes route = dom_data_storage.getRoutes(request.getFrom(), request.getTo(), request.getWeighting());
 
+            List<Road> protoResults = new ArrayList<>();
+            for (RoadData r : route.getRoads()) {
 
+                Road.Builder temp = Road.newBuilder()
+                        .setId(r.getId())
+                        .setName(r.getName() != null ? r.getName() : "")
+                        .setType(r.getHighwayType())
+                        .setGeojson(GeoJsonConverter.geometryToString(r.getGeometry()))
+                        .putAllTags(r.getTags());
+
+                long[] childIds = r.getChildIds();
+                if (childIds != null) {
+                    for (long id : childIds) {
+                        temp.addChildIds(id);
+                    }
+                }
+                protoResults.add(temp.build());
+            }
+
+            responseObserver.onNext(GetRoutesResponse.newBuilder()
+                    .setLength(route.getLength())
+                    .setTime(route.getTime())
+                    .addAllRoads(protoResults)
+                    .build());
+
+            responseObserver.onCompleted();
+
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
 }

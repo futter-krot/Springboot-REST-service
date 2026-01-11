@@ -1,12 +1,27 @@
 package at.tugraz.oop2;
 
 import lombok.Getter;
+
+
+import org.geotools.feature.DefaultFeatureCollection;
+import org.geotools.feature.simple.SimpleFeatureBuilder;
+import org.geotools.feature.simple.SimpleFeatureTypeBuilder;
+import org.geotools.graph.build.GraphGenerator;
+import org.geotools.graph.build.basic.BasicGraphBuilder;
+import org.geotools.graph.build.basic.BasicGraphGenerator;
+import org.geotools.graph.path.DijkstraShortestPathFinder;
+import org.geotools.graph.path.Path;
+import org.geotools.graph.structure.Edge;
+import org.geotools.graph.structure.Graph;
+import org.geotools.graph.structure.Node;
+import org.geotools.graph.structure.basic.BasicGraph;
+import org.geotools.graph.traverse.standard.DijkstraIterator;
 import org.geotools.referencing.CRS;
-import org.locationtech.jts.geom.Geometry;
-import org.locationtech.jts.geom.GeometryFactory;
-import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.*;
+
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.MathTransform;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -14,9 +29,6 @@ import java.util.*;
 
 import org.geotools.geometry.jts.JTS;
 import org.opengis.referencing.operation.TransformException;
-import org.locationtech.jts.geom.Coordinate;
-import org.locationtech.jts.geom.Polygon;
-import org.locationtech.jts.geom.PrecisionModel;
 
 
 public class DOM_data_storage {
@@ -36,7 +48,7 @@ public class DOM_data_storage {
     private final Map<Long, List<Review_>>   idReview = new HashMap<>();
     @Getter
     private final Map<Long, LanduseData> idLanduseData = new HashMap<>();
-    private final Map<Long, Ranking> idRanking = new HashMap<>();
+    private Graph graph = new BasicGraph();
 
     private static final CoordinateReferenceSystem SOURCE_CRS;
     private static final CoordinateReferenceSystem TARGET_CRS;
@@ -74,6 +86,8 @@ public class DOM_data_storage {
         processNodes(nodes);
         processWays(ways);
         processRelations(relations);
+
+        graph = makeGraph();
     }
 
     public void checkIfContains(UniformElement uniformElement) {
@@ -788,6 +802,259 @@ public class DOM_data_storage {
         Comparator<LanduseData> comparator = Comparator.comparingDouble(LanduseData::getShare);
         usage.sort(comparator);
         return usage;
+    }
+
+    public Graph makeGraph()
+    {
+        Map<Long, Integer> counter = new HashMap<>();
+
+        for (Way way : ways) {
+            if (way.getTags().containsKey("highway")) {
+                for (Long nodeId : way.getNode_refs()) {
+                    counter.merge(nodeId, 1, Integer::sum);
+                }
+            }
+        }
+
+        Set<Long> n = new HashSet<>();
+        BasicGraphBuilder builder = new BasicGraphBuilder();
+
+
+        for (Way way : ways) {
+            if (!way.getTags().containsKey("highway")) continue;
+            long[] ids = way.getNode_refs();
+            n.add(ids[0]);
+            n.add(ids[ids.length - 1]);
+            for (Long id : ids) {
+                if (counter.get(id) >= 2) {
+                    n.add(id);}
+
+            }
+        }
+
+        Map<Long, Node> nodeMap = new HashMap<>();
+        Map<Long, Edge> edgemap  = new HashMap<>();
+
+        Map<Long, Coordinate> nodeCoordinates = new HashMap<>();
+        for (cls_node node : nodes) {
+            long id = node.getId();
+            Coordinate c = node.getGeometry().getCoordinate();
+            nodeCoordinates.put(id, c);
+        }
+
+        for (Way way : ways) {
+            long[] ids = way.getNode_refs();
+            long start = ids[0];
+
+            for (int i = 1; i < ids.length; i++) {
+                long next = ids[i];
+                Coordinate cor1 = nodeCoordinates.get(start);
+                Coordinate cor2 = nodeCoordinates.get(next);
+                if (cor1 == null || cor2 == null) continue;
+                if (n.contains(next)) {
+
+                    Node start_node = nodeMap.get(start);
+                    if (start_node == null) {
+                        start_node = builder.buildNode();
+//                        boolean isOneWay = false;
+//                        if (way.getTags().containsKey("oneway") && way.getTags().get("oneway").equals("yes"))
+//                            isOneWay = true;
+                        DataNode data1 = new DataNode(start, way.getId());
+                        start_node.setObject(data1);
+
+                        builder.addNode(start_node);
+                        nodeMap.put(start, start_node);
+                    }
+
+                    Node next_node = nodeMap.get(next);
+                    if (next_node == null) {
+                        next_node = builder.buildNode();
+
+//                        boolean isOneWay = false;
+//                        if (way.getTags().containsKey("oneway") && way.getTags().get("oneway").equals("yes"))
+//                            isOneWay = true;
+                        DataNode data2 = new DataNode(next, way.getId());
+                        next_node.setObject(data2);
+                        builder.addNode(next_node);
+                        nodeMap.put(next, next_node);
+                    }
+                    double weight;
+
+                    try {
+                        Coordinate[] s = {cor1, cor2};
+                        GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
+                        LineString line = gf.createLineString(s);
+                        Geometry local = JTS.transform(line, TRANSFORM_TO_LOCAL);
+                        weight = local.getLength();
+
+                    } catch (Exception ex) {
+                        throw new RuntimeException(ex);
+                    }
+
+                    double speed = 30;
+                    if (way.getTags().containsKey("maxspeed")) {
+                        String speed_tag = way.getTags().get("maxspeed");
+                        try {
+                            speed = Double.parseDouble(speed_tag);
+                        } catch (NumberFormatException e) {
+                            if (speed_tag.equals("AT:urban")) speed = 50;
+                        }
+                    }
+                    //Edge edge = edgemap.get(way.getId());
+                    Edge edge = builder.buildEdge(start_node, next_node);
+                    DataEdge edge0 = new DataEdge(weight, speed, way.getId());
+                    edge.setObject(edge0);
+                    edgemap.put(way.getId(), edge);
+                    builder.addEdge(edge);
+
+//                    if (way.getTags().containsKey("oneway") && way.getTags().get("oneway").equals("yes")) {
+//                        Edge e1 = v.buildEdge(E, D);
+//                        DataEdge edge0 = new DataEdge(weight,speed, way.getId());
+//                        e1.setObject(edge0);
+//                        edgemap.put(way.getId(),e1);
+//                        v.addEdge(e1);
+//
+//                    } else {
+//                        Edge e1 = v.buildEdge(E, D);
+//                        DataEdge edge0 = new DataEdge(weight,speed, way.getId());
+//                        e1.setObject(edge0);
+//                        edgemap.put(way.getId(),e1);
+//                        v.addEdge(e1);
+//
+//                        Edge e2 = v.buildEdge(D, E);
+//                        DataEdge edge1 = new DataEdge(weight,speed, way.getId());
+//                        e2.setObject(edge1);
+//                        edgemap.put(way.getId(),e2);
+//                        v.addEdge(e2);
+
+                    start = next;
+                }
+            }
+        }
+        return graph = builder.getGraph();
+    }
+
+    public RoadData findRoadbyID(Long id)
+    {
+        RoadData road_found = null;
+        for (RoadData road : idRoadData.values()) {
+            if(id == road.getId())
+            {
+                road_found = road;
+            }
+        }
+        return road_found;
+    }
+
+    public Node findNodebyId(Graph graph,Long id)
+    {
+        Node found = null;
+        for (Node node : graph.getNodes()) {
+            Object data = node.getObject();
+            if (data instanceof DataNode ) {
+                DataNode data_node = (DataNode) data;
+                if(data_node.getId().longValue() == id) {
+                    found= node;
+                }
+
+            }
+        }
+        if(found== null) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
+        return found;
+    }
+
+    public double calculateTime(Edge e)
+    {
+        Object data = e.getObject();
+        DataEdge nd = (DataEdge) data;
+        double meters =  nd.getWeigth();
+        double speed = nd.getMaxspeed();
+            double time =  1000* speed;
+            double v = time/3600;
+            double time_result = (meters/v)/60;
+            return time_result;
+    }
+    public Routes getRoutes(Long from, Long to, String weighting) {
+
+        if (from == null || to == null) {
+            throw new IllegalArgumentException("Bad Request: Missing/invalid parameters");
+        }
+
+//        System.out.println("edges"+ graph.getEdges().size());
+//        System.out.println("nodes"+ graph.getNodes().size());
+
+        Node start =findNodebyId(graph,from);
+
+
+final double total_speed = 0;
+        DijkstraIterator.EdgeWeighter weighter = new DijkstraIterator.EdgeWeighter() {
+            public double getWeight(Edge e) {
+
+                Object data = e.getObject();
+                DataEdge nd = (DataEdge) data;
+                double meters =  nd.getWeigth();
+                double speed = nd.getMaxspeed();
+                if (weighting.equals("time")) {
+                    double time =  1000* speed;
+                    double v = time/3600;
+                    double time_result = (meters/v)/60;
+                    return time_result;
+                }
+                return meters;
+            }
+        };
+        Node end = findNodebyId(graph,to);
+
+
+
+        DijkstraShortestPathFinder pf = new DijkstraShortestPathFinder(graph, start, weighter);
+        pf.calculate();
+        Path pathto = pf.getPath(end);
+        if(pathto == null) throw new IllegalArgumentException("Bad Request: No Route found");
+        List<Node> path = pf.getPath(end);
+
+        double totalDist = pf.getCost(end);
+
+        Map<Long, Double> edges_dest= new HashMap<>();
+        double length = 0;
+        double time = 0;
+        Set<Long> edges_doubles = new HashSet<>();
+        List<RoadData> id_roads = new ArrayList<>();
+
+        for (int i = 0; i < path.size() - 1; i++) {
+            Node fro = path.get(i);
+            Node t = path.get(i + 1);
+            for(Edge e: fro.getEdges())
+            {
+                Object data = e.getObject();
+                if(e.getOtherNode(fro) == t)
+                {
+                    DataEdge nd = (DataEdge) data;
+                    if(weighting.equals("time"))length += nd.getWeigth();
+                    if(!weighting.equals("time"))time +=calculateTime(e);
+                    if(!edges_dest.containsKey(nd.getId()))
+                    {
+                        edges_dest.put(nd.getId(), totalDist);
+                        //System.out.println("Edge from " +fro.getObject() + " to " + t.getObject() + ": " + nd.getId()+ " , "+nd.getWeigth());
+                        RoadData road = findRoadbyID(nd.getId());
+                        if(!edges_doubles.contains(road.getId()))
+                        {
+                            id_roads.add(road);
+                            edges_doubles.add(road.getId());
+                        }
+                    }
+                }
+            }
+
+        }
+
+        if(weighting.equals("time")) {
+            time = totalDist;
+        }
+        else {
+            length = totalDist;
+        }
+        return new Routes(length,time, id_roads);
     }
 
 

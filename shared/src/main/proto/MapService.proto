@@ -16,6 +16,7 @@ service MapService {
   rpc GetRanking (RankingRequest) returns (RankingResponse);
   rpc GetLanduses (GetLandusesRequest) returns (GetLandusesResponse);
   rpc GetLanduseGeometries (GetLanduseGeometriesRequest) returns (GetLanduseGeometriesResponse);
+  rpc GetRoutes (GetRoutesRequest) returns (GetRoutesResponse);
 
   // multiples (no streaming)
   rpc GetAmenities (GetAmenitiesRequest) returns (GetAmenitiesResponse);
@@ -194,5 +195,19 @@ message GetRoadsResponse {
   int32 take = 3;
   int64 total_results = 4;
 }
+
+message GetRoutesRequest{
+  int64 from = 1;
+  int64 to = 2;
+  string weighting = 3;
+}
+
+message GetRoutesResponse {
+  double length= 1;
+  double time = 2;
+  repeated Road roads = 3;
+}
+
+
 
 

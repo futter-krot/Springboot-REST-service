@@ -61,7 +61,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getRoad(RoadRequest request, StreamObserver<Road> responseObserver) {
         try {
-            RoadData road = dom_data_storage.getRoadById(request.getId());
+            RoadData road = dom_data_storage.getRoadById(request.getId(),0);
 
             if (road == null) {
                 responseObserver.onError(Status.NOT_FOUND.asRuntimeException());

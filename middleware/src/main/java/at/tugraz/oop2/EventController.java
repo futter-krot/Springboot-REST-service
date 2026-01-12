@@ -825,19 +825,23 @@ public class EventController {
 
 
 @GetMapping("/route")
-public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "from", required = true) Long from,
-                                                        @RequestParam(name = "to", required = true) Long to,
+public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "from", required = false) Long from,
+                                                        @RequestParam(name = "to", required = false) Long to,
                                                         @RequestParam(name = "weighting", required = false) String weighting) {
+        if(from == null || to == null || from < 0 || to < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+        }
 
-    GetRoutesRequest request;
-
+        GetRoutesRequest request;
+        List <RoadClass> roads = new ArrayList<>();
+        GetRoutesResponse grcp_usage = null;
+    try {
         request = GetRoutesRequest.newBuilder().setFrom(from)
                 .setTo(to)
                 .setWeighting(weighting)
                 .build();
-    List <RoadClass> roads = new ArrayList<>();
-    GetRoutesResponse grcp_usage = null;
-    try {
+
+
          grcp_usage = grpcClient.getRoutes(request);
         //ObjectMapper mapper = new ObjectMapper();
         for (Road r : grcp_usage.getRoadsList()) {

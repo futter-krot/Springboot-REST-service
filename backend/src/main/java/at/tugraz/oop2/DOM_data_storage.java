@@ -342,9 +342,9 @@ public class DOM_data_storage {
         return ad;
     }
 
-    public RoadData getRoadById(Long id)
+    public RoadData getRoadById(Long id, Integer print)
     {
-        MapLogger.backendLogRoadRequest(id.intValue());
+        if(print == 0) MapLogger.backendLogRoadRequest(id.intValue());
 
         if(id < 0)
         {
@@ -798,7 +798,6 @@ public class DOM_data_storage {
                     intersection = bbox.intersection(polygon);
                     area = intersection.getArea();
                     if (new_bbox.intersects(way.getJTS()) && area > 0 && area != totalArea) {
-
                         String type = way.getTags().get("landuse");
                         double share = area / totalArea;
                         LanduseData landuse = null;
@@ -832,7 +831,29 @@ public class DOM_data_storage {
         return usage;
     }
 
+public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
+{
+    Coordinate[] wayCoords = way.getJTS().getCoordinates();
+    long[] wayNodeIds = way.getNode_refs();
+    List<Coordinate> segment = new ArrayList<>();
+    int id1 = -1;
+    int id2 = -1;
+    for (int i = 0; i < wayNodeIds.length; i++) {
+        if (wayNodeIds[i] == start) id1 = i;
+        if (wayNodeIds[i] == next) id2 = i;
+    }
 
+    if (id1 > id2) {
+        for (int i = id1; i >= id2;i--){
+            segment.add(wayCoords[i]);}
+    } else {
+        for (int i= id1; i <= id2; i++) {
+            segment.add(wayCoords[i]);
+        }
+    }
+
+    return segment;
+}
     public Graph makeGraph()
     {
 
@@ -879,17 +900,13 @@ public class DOM_data_storage {
 
             for (int i = 1; i < ids.length; i++) {
                 long next = ids[i];
-                Coordinate cor1 = nodeCoordinates.get(start);
-                Coordinate cor2 = nodeCoordinates.get(next);
-                if (cor1 == null || cor2 == null) continue;
+
                 if (n.contains(next)) {
 
                     Node start_node = nodeMap.get(start);
                     if (start_node == null) {
                         start_node = builder.buildNode();
-//                        boolean isOneWay = false;
-//                        if (way.getTags().containsKey("oneway") && way.getTags().get("oneway").equals("yes"))
-//                            isOneWay = true;
+
                         DataNode data1 = new DataNode(start, way.getId());
                         start_node.setObject(data1);
 
@@ -901,9 +918,6 @@ public class DOM_data_storage {
                     if (next_node == null) {
                         next_node = builder.buildNode();
 
-//                        boolean isOneWay = false;
-//                        if (way.getTags().containsKey("oneway") && way.getTags().get("oneway").equals("yes"))
-//                            isOneWay = true;
                         DataNode data2 = new DataNode(next, way.getId());
                         next_node.setObject(data2);
                         builder.addNode(next_node);
@@ -912,10 +926,15 @@ public class DOM_data_storage {
                     double weight;
 
                     try {
-                        Coordinate[] s = {cor1, cor2};
-                        GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
-                        LineString line = gf.createLineString(s);
-                        Geometry local = JTS.transform(line, TRANSFORM_TO_LOCAL);
+
+                        Coordinate cor1 = nodeCoordinates.get(start);
+                        Coordinate cor2 = nodeCoordinates.get(next);
+                        if (cor1 == null || cor2 == null) continue;
+                        GeometryFactory gf = new GeometryFactory();
+                        List<Coordinate> segmentCoords = getCoordsBetween(way,start, next);
+                        if ( segmentCoords.size() < 2) continue;
+                        LineString segment = gf.createLineString(segmentCoords.toArray(new Coordinate[0]));
+                        Geometry local = JTS.transform(segment, TRANSFORM_TO_LOCAL);
                         weight = local.getLength();
 
                     } catch (Exception ex) {
@@ -929,9 +948,12 @@ public class DOM_data_storage {
                             speed = Double.parseDouble(speed_tag);
                         } catch (NumberFormatException e) {
                             if (speed_tag.equals("AT:urban")) speed = 50;
+                            if (speed_tag.equals("30;50")) speed = 50;
+
                         }
                     }
-                    //Edge edge = edgemap.get(way.getId());
+
+
                     Edge edge = builder.buildEdge(start_node, next_node);
                     DataEdge edge0 = new DataEdge(weight, speed, way.getId());
                     edge.setObject(edge0);
@@ -1005,13 +1027,9 @@ public class DOM_data_storage {
         if (from == null || to == null) {
             throw new IllegalArgumentException("Bad Request: Missing/invalid parameters");
         }
-
 //        System.out.println("edges"+ graph.getEdges().size());
 //        System.out.println("nodes"+ graph.getNodes().size());
-
         Node start =findNodebyId(graph,from);
-
-
 final double total_speed = 0;
         DijkstraIterator.EdgeWeighter weighter = new DijkstraIterator.EdgeWeighter() {
             public double getWeight(Edge e) {
@@ -1057,10 +1075,9 @@ final double total_speed = 0;
                     if(weighting.equals("time"))length += nd.getWeigth();
                     if(!weighting.equals("time"))time +=calculateTime(e);
                     if(!edges_dest.containsKey(nd.getId()))
-                    {
                         edges_dest.put(nd.getId(), totalDist);
                         //System.out.println("Edge from " +fro.getObject() + " to " + t.getObject() + ": " + nd.getId()+ " , "+nd.getWeigth());
-                        RoadData road = getRoadById(nd.getId());
+                        RoadData road = getRoadById(nd.getId(),1);
                         if(!edges_doubles.contains(road.getId()))
                         {
                             id_roads.add(road);
@@ -1070,7 +1087,7 @@ final double total_speed = 0;
                 }
             }
 
-        }
+
 
         if(weighting.equals("time")) {
             time = totalDist;

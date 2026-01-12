@@ -859,30 +859,31 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
 
         //System.out.println("made graph");
         Map<Long, Integer> counter = new HashMap<>();
-
-        for (Way way : ways) {
-            if (way.getTags().containsKey("highway")) {
-                for (Long nodeId : way.getNode_refs()) {
-                    counter.merge(nodeId, 1, Integer::sum);
-                }
-            }
-        }
-
         Set<Long> n = new HashSet<>();
         BasicGraphBuilder builder = new BasicGraphBuilder();
-
-
-        for (Way way : ways) {
-            if (!way.getTags().containsKey("highway")) continue;
-            long[] ids = way.getNode_refs();
-            n.add(ids[0]);
-            n.add(ids[ids.length - 1]);
-            for (Long id : ids) {
-                if (counter.get(id) >= 2) {
-                    n.add(id);}
-
-            }
-        }
+//
+//        for (Way way : ways) {
+//            if (way.getTags().containsKey("highway")) {
+//                for (Long nodeId : way.getNode_refs()) {
+//                    counter.merge(nodeId, 1, Integer::sum);
+//                }
+//            }
+//        }
+//
+//
+//
+//
+//        for (Way way : ways) {
+//            if (!way.getTags().containsKey("highway")) continue;
+//            long[] ids = way.getNode_refs();
+//            n.add(ids[0]);
+//            n.add(ids[ids.length - 1]);
+//            for (Long id : ids) {
+//                if (counter.get(id) >= 2) {
+//                    n.add(id);}
+//
+//            }
+//        }
 
         Map<Long, Node> nodeMap = new HashMap<>();
         Map<Long, Edge> edgemap  = new HashMap<>();
@@ -897,11 +898,11 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
         for (Way way : ways) {
             long[] ids = way.getNode_refs();
             long start = ids[0];
+           // for (int i = 1; i < ids.length; i++) {}
+                long next = ids[ids.length - 1];
 
-            for (int i = 1; i < ids.length; i++) {
-                long next = ids[i];
 
-                if (n.contains(next)) {
+                //if (n.contains(next)) {
 
                     Node start_node = nodeMap.get(start);
                     if (start_node == null) {
@@ -933,6 +934,8 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
                         GeometryFactory gf = new GeometryFactory();
                         List<Coordinate> segmentCoords = getCoordsBetween(way,start, next);
                         if ( segmentCoords.size() < 2) continue;
+
+//                        LineString segment = gf.createLineString(new Coordinate[]{cor1, cor2});
                         LineString segment = gf.createLineString(segmentCoords.toArray(new Coordinate[0]));
                         Geometry local = JTS.transform(segment, TRANSFORM_TO_LOCAL);
                         weight = local.getLength();
@@ -953,36 +956,11 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
                         }
                     }
 
-
                     Edge edge = builder.buildEdge(start_node, next_node);
                     DataEdge edge0 = new DataEdge(weight, speed, way.getId());
                     edge.setObject(edge0);
                     edgemap.put(way.getId(), edge);
                     builder.addEdge(edge);
-
-//                    if (way.getTags().containsKey("oneway") && way.getTags().get("oneway").equals("yes")) {
-//                        Edge e1 = v.buildEdge(E, D);
-//                        DataEdge edge0 = new DataEdge(weight,speed, way.getId());
-//                        e1.setObject(edge0);
-//                        edgemap.put(way.getId(),e1);
-//                        v.addEdge(e1);
-//
-//                    } else {
-//                        Edge e1 = v.buildEdge(E, D);
-//                        DataEdge edge0 = new DataEdge(weight,speed, way.getId());
-//                        e1.setObject(edge0);
-//                        edgemap.put(way.getId(),e1);
-//                        v.addEdge(e1);
-//
-//                        Edge e2 = v.buildEdge(D, E);
-//                        DataEdge edge1 = new DataEdge(weight,speed, way.getId());
-//                        e2.setObject(edge1);
-//                        edgemap.put(way.getId(),e2);
-//                        v.addEdge(e2);
-
-                    start = next;
-                }
-            }
         }
         return graph = builder.getGraph();
     }
@@ -996,12 +974,11 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
             if (data instanceof DataNode ) {
                 DataNode data_node = (DataNode) data;
                 if(data_node.getId().longValue() == id) {
-                    found= node;
+                    found = node;
                 }
-
             }
         }
-        if(found== null) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
+        //if(found== null) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
         return found;
     }
 
@@ -1027,10 +1004,42 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
         if (from == null || to == null) {
             throw new IllegalArgumentException("Bad Request: Missing/invalid parameters");
         }
-//        System.out.println("edges"+ graph.getEdges().size());
-//        System.out.println("nodes"+ graph.getNodes().size());
-        Node start =findNodebyId(graph,from);
-final double total_speed = 0;
+
+        int valid_start = 0, valid_end = 0;
+        int check_childId_s = 0,check_childId_e =0;
+
+        for (Way way : ways) {
+
+            if(valid_start == 1 && valid_end == 1 && check_childId_s == 1 && check_childId_e ==1) break;
+            if (!way.getTags().containsKey("highway")) continue;
+            long[] ids = way.getNode_refs();
+            long start_id = ids[0], end_id = ids[ids.length - 1];
+            if (from == start_id || from == end_id) {
+                check_childId_s = 1;
+                valid_start = 1;}
+            if (to == start_id || to == end_id) {
+                valid_end = 1;
+                check_childId_e = 1;}
+            for(int i = 0; i<ids.length; i++) {
+                if(from == ids[i])check_childId_s = 1;
+                if(to == ids[i]) check_childId_e = 1;
+            }
+                if(from == start_id || from == end_id || to == start_id || to == end_id)
+                {
+                    RoadData roadData = getRoadById(way.getId(),1);
+                    if(roadData.getTags().get("highway").equals("crossing")||
+                            roadData.getTags().get("highway").equals("traffic_signals")) {
+                        throw new IllegalArgumentException("Bad Request: invalid Nodes!");
+                    }
+                }
+            }
+
+        if(check_childId_e == 0 || check_childId_s == 0) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
+        if(valid_end== 0 || valid_start == 0) throw new IllegalArgumentException("Bad Request: invalid Nodes!");
+
+        Node start = findNodebyId(graph,from);
+        Node end = findNodebyId(graph,to);
+        final double total_speed = 0;
         DijkstraIterator.EdgeWeighter weighter = new DijkstraIterator.EdgeWeighter() {
             public double getWeight(Edge e) {
 
@@ -1047,7 +1056,7 @@ final double total_speed = 0;
                 return meters;
             }
         };
-        Node end = findNodebyId(graph,to);
+
 
         DijkstraShortestPathFinder pf = new DijkstraShortestPathFinder(graph, start, weighter);
         pf.calculate();
@@ -1086,8 +1095,6 @@ final double total_speed = 0;
                     }
                 }
             }
-
-
 
         if(weighting.equals("time")) {
             time = totalDist;

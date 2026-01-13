@@ -752,7 +752,7 @@ public class EventController {
         return ResponseEntity.ok(responseBody);
     }
 
-    @GetMapping(value="/tile/{z}/{x}/{y}.png", produces = org.springframework.http.MediaType.IMAGE_PNG_VALUE)
+    @GetMapping(value="middleware/tile/{z}/{x}/{y}.png", produces = org.springframework.http.MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte []> getTile(
             @PathVariable int z,
             @PathVariable int x,

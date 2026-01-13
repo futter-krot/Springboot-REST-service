@@ -615,14 +615,15 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
     @Override
     public void getLanduses(GetLandusesRequest request, StreamObserver<GetLandusesResponse> responseObserver) {
+
+        try {
+            if (!request.hasBbox()) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Bbox is required").asRuntimeException());
+            return;
+        }
         BoundingBox bbox = request.getBbox();
         List<LanduseData> usage = dom_data_storage.getLanduses(bbox.getTlX(), bbox.getTlY(), bbox.getBrX(), bbox.getBrY());
 
-        if (!request.hasBbox()) {
-            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Bbox is required").asRuntimeException());
-        }
-
-        try {
             List<Landuse> protoResults = new ArrayList<>();
             for (LanduseData u : usage) {
                 if(u.getArea() != null) {
@@ -651,6 +652,8 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
     }
+
+    @Override
     public void getRoutes(GetRoutesRequest request, StreamObserver<GetRoutesResponse> responseObserver) {
         try {
             Routes route = dom_data_storage.getRoutes(request.getFrom(), request.getTo(), request.getWeighting());

@@ -774,26 +774,30 @@ public class EventController {
                                                           @RequestParam(name = "bbox.br.x", required = false) Double brx,
                                                           @RequestParam(name = "bbox.br.y", required = false) Double bry) {
 
-        BoundingBox boundingBox = null;
-        GetLandusesRequest request;
-        List <LanduseClass> usage_list = new ArrayList<>();
-        int total_results = 0;
-        List<LanduseClass> usage = new ArrayList<>();
-        if (tlx != null && tly != null && brx != null && bry != null) {
-            boundingBox = BoundingBox.newBuilder().
-                    setTlX(tlx).
-                    setTlY(tly).
-                    setBrX(brx).
-                    setBrY(bry).
-                    build();
 
-            request = GetLandusesRequest.newBuilder().setBbox(boundingBox).build();
-        } else {
+        if(tlx == null || tly == null || brx == null || bry == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
         }
-        GetLandusesResponse grcp_usage = grpcClient.getLanduses(request);
-        try {
+        BoundingBox boundingBox = null;
+        GetLandusesRequest request;
+        GetLandusesResponse grcp_usage = null;
+        List <LanduseClass> usage_list = new ArrayList<>();
+        List<LanduseClass> usage = new ArrayList<>();
 
+        try {
+            if (tlx != null && tly != null && brx != null && bry != null) {
+                boundingBox = BoundingBox.newBuilder().
+                        setTlX(tlx).
+                        setTlY(tly).
+                        setBrX(brx).
+                        setBrY(bry).
+                        build();
+
+                request = GetLandusesRequest.newBuilder().setBbox(boundingBox).build();
+            }else {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
+            }
+            grcp_usage = grpcClient.getLanduses(request);
             for (Landuse r : grcp_usage.getLandusesList()) {
                 if (r != null) {
                     LanduseClass list = new LanduseClass(

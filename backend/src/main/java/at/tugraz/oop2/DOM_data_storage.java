@@ -696,8 +696,8 @@ public class DOM_data_storage {
 
     public List<LanduseData> getLanduses(Double bboxtlx, Double bboxtly, Double bboxbrx, Double bboxbry) {
         boolean has_bbox = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
-
-        if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry)) {
+        if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
+        {
             throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
         }
 
@@ -896,13 +896,10 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
         }
 
         for (Way way : ways) {
+            if (!way.getTags().containsKey("highway")) continue;
             long[] ids = way.getNode_refs();
             long start = ids[0];
-           // for (int i = 1; i < ids.length; i++) {}
-                long next = ids[ids.length - 1];
-
-
-                //if (n.contains(next)) {
+            long next = ids[ids.length - 1];
 
                     Node start_node = nodeMap.get(start);
                     if (start_node == null) {
@@ -950,7 +947,7 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
                         try {
                             speed = Double.parseDouble(speed_tag);
                         } catch (NumberFormatException e) {
-                            if (speed_tag.equals("AT:urban")) speed = 50;
+                           // if (speed_tag.equals("AT:urban")) speed = 50;
                             if (speed_tag.equals("30;50")) speed = 50;
 
                         }
@@ -1042,7 +1039,6 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
         final double total_speed = 0;
         DijkstraIterator.EdgeWeighter weighter = new DijkstraIterator.EdgeWeighter() {
             public double getWeight(Edge e) {
-
                 Object data = e.getObject();
                 DataEdge nd = (DataEdge) data;
                 double meters =  nd.getWeigth();

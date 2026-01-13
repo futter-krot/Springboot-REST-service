@@ -785,18 +785,14 @@ public class EventController {
         List<LanduseClass> usage = new ArrayList<>();
 
         try {
-            if (tlx != null && tly != null && brx != null && bry != null) {
                 boundingBox = BoundingBox.newBuilder().
                         setTlX(tlx).
                         setTlY(tly).
                         setBrX(brx).
                         setBrY(bry).
                         build();
-
                 request = GetLandusesRequest.newBuilder().setBbox(boundingBox).build();
-            }else {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
-            }
+
             grcp_usage = grpcClient.getLanduses(request);
             for (Landuse r : grcp_usage.getLandusesList()) {
                 if (r != null) {

@@ -931,11 +931,14 @@ public class DOM_data_storage {
             if (way.getTags().containsKey("maxspeed")) {
                 String speed_tag = way.getTags().get("maxspeed");
                 try {
-                    speed = Double.parseDouble(speed_tag);
-                } catch (NumberFormatException e) {
-                    // if (speed_tag.equals("AT:urban")) speed = 50;
-                    if (speed_tag.equals("30;50")) speed = 50;
+                        if(speed_tag.equals("30;50")) {
+                            speed = 50.0;}
+                        else {
+                            speed = Double.parseDouble(speed_tag);
+                        }
 
+                } catch (NumberFormatException e) {
+                    speed = 30.0;
                 }
             }
 
@@ -1011,7 +1014,8 @@ public class DOM_data_storage {
             {
                 RoadData roadData = getRoadById(way.getId(),1);
                 if(roadData.getTags().get("highway").equals("crossing")||
-                        roadData.getTags().get("highway").equals("traffic_signals")) {
+                        roadData.getTags().get("highway").equals("traffic_signals")
+                        || roadData.getTags().get("highway").equals("bus_stop")) {
                     throw new IllegalArgumentException("Bad Request: invalid Nodes!");
                 }
             }

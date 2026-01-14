@@ -995,31 +995,58 @@ public class DOM_data_storage {
         int check_childId_s = 0,check_childId_e =0;
 
         for (Way way : ways) {
-
             if(valid_start == 1 && valid_end == 1 && check_childId_s == 1 && check_childId_e ==1) break;
-            if (!way.getTags().containsKey("highway")) continue;
             long[] ids = way.getNode_refs();
-            long start_id = ids[0], end_id = ids[ids.length - 1];
-            if (from == start_id || from == end_id) {
+            if(way.getId().longValue() == from ||  way.getId().longValue()== to) {
+                valid_start = 0;
                 check_childId_s = 1;
-                valid_start = 1;}
-            if (to == start_id || to == end_id) {
-                valid_end = 1;
-                check_childId_e = 1;}
+                check_childId_e=1;
+                break;}
+            if(!way.getTags().containsKey("highway"))
+            {
             for(int i = 0; i<ids.length; i++) {
                 if(from == ids[i])check_childId_s = 1;
                 if(to == ids[i]) check_childId_e = 1;
-            }
-            if(from == start_id || from == end_id || to == start_id || to == end_id)
-            {
-                RoadData roadData = getRoadById(way.getId(),1);
-                if(roadData.getTags().get("highway").equals("crossing")||
-                        roadData.getTags().get("highway").equals("traffic_signals")
-                        || roadData.getTags().get("highway").equals("bus_stop")) {
-                    throw new IllegalArgumentException("Bad Request: invalid Nodes!");
+            }}
+            if (way.getTags().containsKey("highway")) {
+                long start_id = ids[0], end_id = ids[ids.length - 1];
+                if (from == start_id || from == end_id) {
+                    check_childId_s = 1;
+                    valid_start = 1;
+                }
+                if (to == start_id || to == end_id) {
+                    valid_end = 1;
+                    check_childId_e = 1;
+                }
+                for (int i = 0; i < ids.length; i++) {
+                    if (from == ids[i]) check_childId_s = 1;
+                    if (to == ids[i]) check_childId_e = 1;
+                }
+                if (from == start_id || from == end_id || to == start_id || to == end_id) {
+                    RoadData roadData = getRoadById(way.getId(), 1);
+                    if (roadData.getTags().get("highway").equals("crossing") ||
+                            roadData.getTags().get("highway").equals("traffic_signals")
+                            || roadData.getTags().get("highway").equals("bus_stop")) {
+                        throw new IllegalArgumentException("Bad Request: invalid Nodes!");
+                    }
                 }
             }
         }
+//for(cls_node node : nodes) {
+//    if((node.getId() == from ||  node.getId() == to )&&!node.getTags().containsKey("highway") && check_childId_s != 1 && check_childId_e !=1) {
+//        valid_start = 0;
+//        check_childId_s = 1;
+//        check_childId_e=1;
+//        System.out.println("nnn");
+//        break;}
+//    }
+for(Relation r :relations)
+        {
+            if((r.getId() == from ||  r.getId() == to ) && (check_childId_s != 1 || check_childId_e !=1)) {
+            valid_start = 0;
+            check_childId_s = 1;
+            check_childId_e=1;
+            break;}}
 
         if(check_childId_e == 0 || check_childId_s == 0) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
         if(valid_end== 0 || valid_start == 0) throw new IllegalArgumentException("Bad Request: invalid Nodes!");

@@ -30,6 +30,11 @@ message Landuse {
   double area = 1;
   double share = 2;
   string type = 3;
+
+  int64 id = 4;
+  string name = 5;
+  map<string, string> tags = 6;
+  string geojson = 7;
 }
 
 message LanduseGeometry {

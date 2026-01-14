@@ -137,6 +137,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 //            }
 //
 //            filtered_roads = filtered_roads.stream().skip(skip).limit(take).collect(Collectors.toList());
+
             if (!request.hasBbox()) {
                 responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Bbox is required").asRuntimeException());
                 return;
@@ -194,12 +195,17 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
             responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
+            return;
         } catch (IllegalArgumentException e) {
             responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
         } catch (Exception e) {
             e.printStackTrace();
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+            return;
         }
+
+        System.out.println("GRPC catch blocks survived!");
     }
 
     @Override
@@ -615,6 +621,8 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
     @Override
     public void getLanduses(GetLandusesRequest request, StreamObserver<GetLandusesResponse> responseObserver) {
+
+        //System.out.println("GRPC reached!");
 
         try {
             if (!request.hasBbox()) {

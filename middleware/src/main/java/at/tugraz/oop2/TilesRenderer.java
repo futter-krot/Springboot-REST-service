@@ -2,8 +2,10 @@ package at.tugraz.oop2;
 
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.geojson.GeoJsonReader;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -82,11 +84,21 @@ public class TilesRenderer {
                 GetRoadsRequest road_request = GetRoadsRequest.newBuilder()
                         .setBbox(bbox)
                         .setRoadType(layer.equals("road") ? "" : layer)
-                        .setTake(100000)
+                        .setTake(5000)
                         .setSkip(0)
                         .build();
 
-                GetRoadsResponse road_response = grpcClient.getRoads(road_request);
+                GetRoadsResponse road_response;
+                try {
+                    road_response = grpcClient.getRoads(road_request);
+                    //throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "getRoads survived!");
+                } catch (io.grpc.StatusRuntimeException e) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "getRoads failed: " + e.getStatus().getCode() + " / " + e.getStatus().getDescription(),
+                            e
+                    );
+                }
 
                 GeoJsonReader reader = new GeoJsonReader();
                 for (Road single_road : road_response.getRoadsList())
@@ -108,7 +120,7 @@ public class TilesRenderer {
                     }
                 }
             }
-            else if (layerIsLanduse(layer) || layerIsWater(layer))
+            else if (layerIsWater(layer))
             {
 
                 g2d.setColor(colorByType(layer));
@@ -118,17 +130,14 @@ public class TilesRenderer {
                         .setBrX(lon_right).setBrY(lat_bottom)
                         .build();
 
-                GetLanduseGeometriesRequest landuse_request = GetLanduseGeometriesRequest.newBuilder()
+                GetLandusesRequest landuse_request = GetLandusesRequest.newBuilder()
                         .setBbox(bbox)
-                        .setLanduseType(layerIsWater(layer) ? "water" : layer)
-                        .setSkip(0)
-                        .setTake(100000)
                         .build();
 
-                GetLanduseGeometriesResponse resp = grpcClient.getLanduseGeometries(landuse_request);
+                GetLandusesResponse resp = grpcClient.getLanduses(landuse_request);
 
                 GeoJsonReader reader = new GeoJsonReader();
-                for (LanduseGeometry lu : resp.getLandusesList())
+                for (Landuse lu : resp.getLandusesList())
                 {
                     drawn_ids.add(lu.getId());
                     if (lu.getGeojson() == null || lu.getGeojson().isEmpty())
@@ -170,8 +179,6 @@ public class TilesRenderer {
                 || layer.equals("grass") || layer.equals("railway");
     }
 
-    //This function is not really necessary, but it makes the code more readable and consistant.
-    //TODO I have to ask the others if we should keep this.
     private boolean layerIsWater(String layer) {
         return layer.equals("water");
     }

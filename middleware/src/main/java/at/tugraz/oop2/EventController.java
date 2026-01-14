@@ -826,7 +826,7 @@ public class EventController {
 @GetMapping("/route")
 public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "from", required = false) Long from,
                                                         @RequestParam(name = "to", required = false) Long to,
-                                                        @RequestParam(name = "weighting", required = false) String weighting) {
+                                                        @RequestParam(name = "weighting", required = false, defaultValue = "length") String weighting) {
         if(from == null || to == null || from < 0 || to < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
         }
@@ -841,18 +841,17 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
             .build();
 
     grcp_usage = grpcClient.getRoutes(request);
-
         //ObjectMapper mapper = new ObjectMapper();
         for (Road r : grcp_usage.getRoadsList()) {
-            if (r != null ) {
-                try{
+            if (r != null) {
                 GeoJsonReader geom_reader = new GeoJsonReader();
                 Geometry grpc_geom = geom_reader.read(r.getGeojson());
                 GeoJsonWriter geom_writer = new GeoJsonWriter();
                 String geoJson = geom_writer.write(grpc_geom);
 
                 ObjectMapper mapper = new ObjectMapper();
-                TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
+                TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
+                };
                 Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
                 RoadClass road = new RoadClass(r.getName(),
                         r.getId(),
@@ -860,16 +859,11 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
                         r.getTagsMap(),
                         r.getType(),
                         r.getChildIdsList());
-                roads.add(road);}
-                catch (Exception ex) {
-                    throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
-                }
-
+                roads.add(road);
             } else {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
             }
         }
-
         RoutesClass route = new RoutesClass(grcp_usage.getLength(), grcp_usage.getTime(), roads);
     } catch (io.grpc.StatusRuntimeException e) {
         if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
@@ -879,14 +873,16 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
         }
         throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+    } catch (Exception ex) {
+        throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
     }
     Map<String, Object> response = new LinkedHashMap<>();
     response.put("length", grcp_usage.getLength());
     response.put("time", grcp_usage.getTime());
     response.put("roads", roads);
     return ResponseEntity.ok(response);
-
     }
-
 }
+
+
 

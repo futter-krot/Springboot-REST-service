@@ -884,7 +884,7 @@ public class DOM_data_storage {
             long[] ids = way.getNode_refs();
             long start = ids[0];
             long next = ids[ids.length - 1];
-
+            if(ids.length < 2) continue;
             Node start_node = nodeMap.get(start);
             if (start_node == null) {
                 start_node = builder.buildNode();
@@ -915,7 +915,6 @@ public class DOM_data_storage {
                 List<Coordinate> segmentCoords = getCoordsBetween(way,start, next);
                 if ( segmentCoords.size() < 2) continue;
 
-//                        LineString segment = gf.createLineString(new Coordinate[]{cor1, cor2});
                 LineString segment = gf.createLineString(segmentCoords.toArray(new Coordinate[0]));
                 Geometry local = JTS.transform(segment, TRANSFORM_TO_LOCAL);
                 weight = local.getLength();
@@ -924,7 +923,7 @@ public class DOM_data_storage {
                 throw new RuntimeException(ex);
             }
 
-            double speed = 30;
+            double speed = 30.0;
             if (way.getTags().containsKey("maxspeed")) {
                 String speed_tag = way.getTags().get("maxspeed");
                 try {
@@ -968,9 +967,9 @@ public class DOM_data_storage {
     public double calculateTime(Edge e)
     {
         Object data = e.getObject();
-        DataEdge nd = (DataEdge) data;
-        double meters =  nd.getWeigth();
-        double speed = nd.getMaxspeed();
+        DataEdge data_edge = (DataEdge) data;
+        double meters =  data_edge.getWeigth();
+        double speed = data_edge.getMaxspeed();
         double time =  1000* speed;
         double v = time/3600;
         double time_result = (meters/v)/60;
@@ -1001,10 +1000,11 @@ public class DOM_data_storage {
                 break;}
             if(!way.getTags().containsKey("highway"))
             {
-            for(int i = 0; i<ids.length; i++) {
-                if(from == ids[i])check_childId_s = 1;
-                if(to == ids[i]) check_childId_e = 1;
-            }}
+                for(int i = 0; i<ids.length; i++) {
+                    if(from == ids[i])check_childId_s = 1;
+                    if(to == ids[i]) check_childId_e = 1;
+                }
+            }
             if (way.getTags().containsKey("highway")) {
                 long start_id = ids[0], end_id = ids[ids.length - 1];
                 if (from == start_id || from == end_id) {
@@ -1030,20 +1030,19 @@ public class DOM_data_storage {
             }
         }
 
-for(Relation r :relations)
-        {
-            if((r.getId() == from ||  r.getId() == to ) && (check_childId_s != 1 || check_childId_e !=1)) {
-            valid_start = 0;
-            check_childId_s = 1;
-            check_childId_e=1;
-            break;}}
+        for(Relation r :relations) {
+                if((r.getId() == from ||  r.getId() == to ) && (check_childId_s != 1 || check_childId_e !=1)) {
+                valid_start = 0;
+                check_childId_s = 1;
+                check_childId_e=1;
+                break;}}
 
         if(check_childId_e == 0 || check_childId_s == 0) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
         if(valid_end== 0 || valid_start == 0) throw new IllegalArgumentException("Bad Request: invalid Nodes!");
 
         Node start = findNodebyId(graph,from);
         Node end = findNodebyId(graph,to);
-        final double total_speed = 0;
+
         DijkstraIterator.EdgeWeighter weighter = new DijkstraIterator.EdgeWeighter() {
             public double getWeight(Edge e) {
                 Object data = e.getObject();
@@ -1059,7 +1058,6 @@ for(Relation r :relations)
                 return meters;
             }
         };
-
 
         DijkstraShortestPathFinder pf = new DijkstraShortestPathFinder(graph, start, weighter);
         pf.calculate();

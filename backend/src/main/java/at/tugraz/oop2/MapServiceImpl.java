@@ -657,33 +657,33 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     public void getRoutes(GetRoutesRequest request, StreamObserver<GetRoutesResponse> responseObserver) {
         try {
             Routes route = dom_data_storage.getRoutes(request.getFrom(), request.getTo(), request.getWeighting());
-
             List<Road> protoResults = new ArrayList<>();
-            for (RoadData r : route.getRoads()) {
-                if(r != null) {
-                Road.Builder temp = Road.newBuilder()
-                        .setId(r.getId())
-                        .setName(r.getName() != null ? r.getName() : "")
-                        .setType(r.getHighwayType())
-                        .setGeojson(GeoJsonConverter.geometryToString(r.getGeometry()))
-                        .putAllTags(r.getTags());
+            if(route.getRoads() != null) {
+                for (RoadData r : route.getRoads()) {
+                    if (r != null) {
+                        Road.Builder temp = Road.newBuilder()
+                                .setId(r.getId())
+                                .setName(r.getName() != null ? r.getName() : "")
+                                .setType(r.getHighwayType())
+                                .setGeojson(GeoJsonConverter.geometryToString(r.getGeometry()))
+                                .putAllTags(r.getTags());
 
-                long[] childIds = r.getChildIds();
-                if (childIds != null) {
-                    for (long id : childIds) {
-                        temp.addChildIds(id);
+                        long[] childIds = r.getChildIds();
+                        if (childIds != null) {
+                            for (long id : childIds) {
+                                temp.addChildIds(id);
+                            }
+                        }
+                        protoResults.add(temp.build());
                     }
                 }
-                protoResults.add(temp.build());
             }
-        }
             GetRoutesResponse response= GetRoutesResponse.newBuilder()
                     .setLength(route.getLength())
                     .setTime(route.getTime())
                     .addAllRoads(protoResults)
                     .build();
             responseObserver.onNext(response);
-
             responseObserver.onCompleted();
 
         } catch (java.util.NoSuchElementException e) {

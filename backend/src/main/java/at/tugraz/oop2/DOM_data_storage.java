@@ -703,17 +703,18 @@ public class DOM_data_storage {
 
         List<LanduseData> usage = new ArrayList<>();
         Polygon new_bbox = null;
+        GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
         try {
-            GeometryFactory gf = new GeometryFactory(new PrecisionModel(), 4326);
             Coordinate[] coords = new Coordinate[]
                     {
                             new Coordinate(bboxtlx, bboxtly),
-                            new Coordinate(bboxbrx, bboxtly),
-                            new Coordinate(bboxbrx, bboxbry),
                             new Coordinate(bboxtlx, bboxbry),
+                            new Coordinate(bboxbrx, bboxbry),
+                            new Coordinate(bboxbrx, bboxtly),
                             new Coordinate(bboxtlx, bboxtly)
-                    };
+                  };
             new_bbox = gf.createPolygon(coords);
+
         }
         catch (Exception e) {
             throw new RuntimeException("Error creating BBOX: " + e.getMessage());
@@ -722,7 +723,19 @@ public class DOM_data_storage {
         double totalArea = 0;
         Geometry bbox = null;
         try {
-            bbox = JTS.transform(new_bbox, TRANSFORM_TO_LOCAL);
+            Coordinate top_left = JTS.transform( new Coordinate(bboxtlx, bboxtly),null, TRANSFORM_TO_LOCAL);
+            Coordinate bottom_left = JTS.transform( new Coordinate(bboxtlx, bboxbry), null, TRANSFORM_TO_LOCAL);
+            Coordinate bottom_right = JTS.transform(new Coordinate(bboxbrx, bboxbry), null, TRANSFORM_TO_LOCAL);
+            Coordinate top_right = JTS.transform(new Coordinate(bboxbrx, bboxtly), null, TRANSFORM_TO_LOCAL);
+            //bbox = JTS.transform(new_bbox, TRANSFORM_TO_LOCAL);
+            Coordinate[] coords_trans = new Coordinate[]{
+                    top_left,
+                    bottom_left,
+                    bottom_right,
+                    top_right,
+                    top_left
+            };
+            bbox= gf.createPolygon(coords_trans);
             totalArea = bbox.getArea();
         }
         catch (TransformException e) {
@@ -741,26 +754,23 @@ public class DOM_data_storage {
                 catch (TransformException e) {
                     throw new RuntimeException("Error creating Polygon" + e.getMessage());
                 }
+                Geometry temp =null;
                     Geometry polygon_to_intersect = polygon;
                     if (!polygon.isValid()) {
-                        Geometry temp = polygon.buffer(0);
+                        temp = polygon.buffer(0);
                         polygon_to_intersect = temp;
                     }
-
                     try {
                         intersection = bbox.intersection(polygon);
                     } catch (Exception e) {
                         intersection = bbox.intersection(polygon_to_intersect);
                     }
 
-                     //double area = polygon.getArea();
                       area = intersection.getArea();
 
                 if (new_bbox.intersects(relation.getGeometry()) && area > 0 && area != totalArea) {
                     String type = relation.getTags().get("landuse");
                     double share = area / totalArea;
-//                    LanduseData landuse = new LanduseData(type, area, share, totalArea);
-//                    usage.add(landuse);
                     LanduseData landuse = null;
                     Integer found = 0;
                     for (LanduseData existing : usage) {
@@ -771,7 +781,6 @@ public class DOM_data_storage {
                             existing.setArea(new_area);
                             existing.setShare(new_share);
                             existing.setType(type);
-                            //landuse = new LanduseData(type, existing.getArea()+area, new_share, totalArea);
                             found = 1;
                             break;
                         }
@@ -810,7 +819,6 @@ public class DOM_data_storage {
                                 existing.setArea(new_area);
                                 existing.setShare(new_share);
                                 existing.setType(type);
-                                //landuse = new LanduseData(type, existing.getArea()+area, new_share, totalArea);
                                 found = 1;
                                 break;
                             }
@@ -857,36 +865,12 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
     public Graph makeGraph()
     {
 
-        //System.out.println("made graph");
         Map<Long, Integer> counter = new HashMap<>();
-        Set<Long> n = new HashSet<>();
+       // Set<Long> n = new HashSet<>();
         BasicGraphBuilder builder = new BasicGraphBuilder();
-//
-//        for (Way way : ways) {
-//            if (way.getTags().containsKey("highway")) {
-//                for (Long nodeId : way.getNode_refs()) {
-//                    counter.merge(nodeId, 1, Integer::sum);
-//                }
-//            }
-//        }
-//
-//
-//
-//
-//        for (Way way : ways) {
-//            if (!way.getTags().containsKey("highway")) continue;
-//            long[] ids = way.getNode_refs();
-//            n.add(ids[0]);
-//            n.add(ids[ids.length - 1]);
-//            for (Long id : ids) {
-//                if (counter.get(id) >= 2) {
-//                    n.add(id);}
-//
-//            }
-//        }
 
         Map<Long, Node> nodeMap = new HashMap<>();
-        Map<Long, Edge> edgemap  = new HashMap<>();
+       // Map<Long, Edge> edgemap  = new HashMap<>();
 
         Map<Long, Coordinate> nodeCoordinates = new HashMap<>();
         for (cls_node node : nodes) {
@@ -931,8 +915,6 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
                         GeometryFactory gf = new GeometryFactory();
                         List<Coordinate> segmentCoords = getCoordsBetween(way,start, next);
                         if ( segmentCoords.size() < 2) continue;
-
-//                        LineString segment = gf.createLineString(new Coordinate[]{cor1, cor2});
                         LineString segment = gf.createLineString(segmentCoords.toArray(new Coordinate[0]));
                         Geometry local = JTS.transform(segment, TRANSFORM_TO_LOCAL);
                         weight = local.getLength();
@@ -941,22 +923,19 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
                         throw new RuntimeException(ex);
                     }
 
-                    double speed = 30;
+                    double speed = 30.0;
                     if (way.getTags().containsKey("maxspeed")) {
                         String speed_tag = way.getTags().get("maxspeed");
-                        try {
+                        if(speed_tag.equals("30;50")) {
+                            speed = 50.0;}
+                        else {
                             speed = Double.parseDouble(speed_tag);
-                        } catch (NumberFormatException e) {
-                           // if (speed_tag.equals("AT:urban")) speed = 50;
-                            if (speed_tag.equals("30;50")) speed = 50;
-
                         }
                     }
-
                     Edge edge = builder.buildEdge(start_node, next_node);
-                    DataEdge edge0 = new DataEdge(weight, speed, way.getId());
-                    edge.setObject(edge0);
-                    edgemap.put(way.getId(), edge);
+                    DataEdge edge_data = new DataEdge(weight, speed, way.getId());
+                    edge.setObject(edge_data);
+                    //edgemap.put(way.getId(), edge);
                     builder.addEdge(edge);
         }
         return graph = builder.getGraph();
@@ -985,10 +964,10 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
         DataEdge nd = (DataEdge) data;
         double meters =  nd.getWeigth();
         double speed = nd.getMaxspeed();
-            double time =  1000* speed;
-            double v = time/3600;
-            double time_result = (meters/v)/60;
-            return time_result;
+        double time =  1000.0 * speed;
+        double v = (time/3600.0);
+        double time_result = (meters/v)/60.0;
+        return time_result;
     }
     public Routes getRoutes(Long from, Long to, String weighting) {
 
@@ -1006,7 +985,6 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
         int check_childId_s = 0,check_childId_e =0;
 
         for (Way way : ways) {
-
             if(valid_start == 1 && valid_end == 1 && check_childId_s == 1 && check_childId_e ==1) break;
             if (!way.getTags().containsKey("highway")) continue;
             long[] ids = way.getNode_refs();
@@ -1021,14 +999,15 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
                 if(from == ids[i])check_childId_s = 1;
                 if(to == ids[i]) check_childId_e = 1;
             }
-                if(from == start_id || from == end_id || to == start_id || to == end_id)
-                {
-                    RoadData roadData = getRoadById(way.getId(),1);
-                    if(roadData.getTags().get("highway").equals("crossing")||
-                            roadData.getTags().get("highway").equals("traffic_signals")) {
-                        throw new IllegalArgumentException("Bad Request: invalid Nodes!");
-                    }
-                }
+//                if(from == start_id || from == end_id || to == start_id || to == end_id)
+//                {
+//                    RoadData roadData = getRoadById(way.getId(),1);
+//                    if(roadData.getTags().get("highway").equals("crossing")||
+//                            roadData.getTags().get("highway").equals("traffic_signals") ||
+//                            roadData.getTags().get("highway").equals("bus_stop")) {
+//                        throw new IllegalArgumentException("Bad Request: invalid Nodes!");
+//                    }
+//                }
             }
 
         if(check_childId_e == 0 || check_childId_s == 0) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
@@ -1036,7 +1015,7 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
 
         Node start = findNodebyId(graph,from);
         Node end = findNodebyId(graph,to);
-        final double total_speed = 0;
+
         DijkstraIterator.EdgeWeighter weighter = new DijkstraIterator.EdgeWeighter() {
             public double getWeight(Edge e) {
                 Object data = e.getObject();
@@ -1044,15 +1023,14 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
                 double meters =  nd.getWeigth();
                 double speed = nd.getMaxspeed();
                 if (weighting.equals("time")) {
-                    double time =  1000* speed;
-                    double v = time/3600;
-                    double time_result = (meters/v)/60;
+                    double time =  1000.0 * speed;
+                    double v = time/3600.0;
+                    double time_result = (meters/v)/60.0;
                     return time_result;
                 }
                 return meters;
             }
         };
-
 
         DijkstraShortestPathFinder pf = new DijkstraShortestPathFinder(graph, start, weighter);
         pf.calculate();
@@ -1081,7 +1059,6 @@ public  List<Coordinate> getCoordsBetween(Way way, long start, long next)
                     if(!weighting.equals("time"))time +=calculateTime(e);
                     if(!edges_dest.containsKey(nd.getId()))
                         edges_dest.put(nd.getId(), totalDist);
-                        //System.out.println("Edge from " +fro.getObject() + " to " + t.getObject() + ": " + nd.getId()+ " , "+nd.getWeigth());
                         RoadData road = getRoadById(nd.getId(),1);
                         if(!edges_doubles.contains(road.getId()))
                         {

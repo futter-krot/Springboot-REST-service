@@ -719,29 +719,15 @@ public class DOM_data_storage {
         catch (Exception e) {
             throw new RuntimeException("Error creating BBOX: " + e.getMessage());
         }
-
         double totalArea = 0;
         Geometry bbox = null;
         try {
-            Coordinate top_left = JTS.transform( new Coordinate(bboxtlx, bboxtly),null, TRANSFORM_TO_LOCAL);
-            Coordinate bottom_left = JTS.transform( new Coordinate(bboxtlx, bboxbry), null, TRANSFORM_TO_LOCAL);
-            Coordinate bottom_right = JTS.transform(new Coordinate(bboxbrx, bboxbry), null, TRANSFORM_TO_LOCAL);
-            Coordinate top_right = JTS.transform(new Coordinate(bboxbrx, bboxtly), null, TRANSFORM_TO_LOCAL);
-            //bbox = JTS.transform(new_bbox, TRANSFORM_TO_LOCAL);
-            Coordinate[] coords_trans = new Coordinate[]{
-                    top_left,
-                    bottom_left,
-                    bottom_right,
-                    top_right,
-                    top_left
-            };
-            bbox= gf.createPolygon(coords_trans);
+            bbox = JTS.transform(new_bbox, TRANSFORM_TO_LOCAL);
             totalArea = bbox.getArea();
         }
         catch (TransformException e) {
             throw new RuntimeException("Error creating BBOX: " + e.getMessage());
         }
-
 
         double area ;
         for (Relation relation : relations) {
@@ -755,15 +741,15 @@ public class DOM_data_storage {
                     throw new RuntimeException("Error creating Polygon" + e.getMessage());
                 }
                 Geometry temp =null;
-                    Geometry polygon_to_intersect = polygon;
+                    Geometry polygon_intersect = polygon;
                     if (!polygon.isValid()) {
                         temp = polygon.buffer(0);
-                        polygon_to_intersect = temp;
+                        polygon_intersect = temp;
                     }
                     try {
                         intersection = bbox.intersection(polygon);
                     } catch (Exception e) {
-                        intersection = bbox.intersection(polygon_to_intersect);
+                        intersection = bbox.intersection(polygon_intersect);
                     }
 
                       area = intersection.getArea();
@@ -796,7 +782,6 @@ public class DOM_data_storage {
             if (way.getTags().containsKey("landuse")) {
                 if (new_bbox.intersects(way.getJTS())) {
                     Geometry intersection = null;
-                    Geometry polygon_buffer = null;
                     Geometry polygon = null;
                     try {
                          polygon = JTS.transform(way.getJTS(), TRANSFORM_TO_LOCAL);
@@ -865,12 +850,8 @@ public class DOM_data_storage {
     public Graph makeGraph()
     {
 
-        //System.out.println("made graph");
-        Map<Long, Integer> counter = new HashMap<>();
-        Set<Long> n = new HashSet<>();
         BasicGraphBuilder builder = new BasicGraphBuilder();
         Map<Long, Node> nodeMap = new HashMap<>();
-        Map<Long, Edge> edgemap  = new HashMap<>();
 
         Map<Long, Coordinate> nodeCoordinates = new HashMap<>();
         for (cls_node node : nodes) {
@@ -937,11 +918,9 @@ public class DOM_data_storage {
                     speed = 30.0;
                 }
             }
-
             Edge edge = builder.buildEdge(start_node, next_node);
-            DataEdge edge0 = new DataEdge(weight, speed, way.getId());
-            edge.setObject(edge0);
-            edgemap.put(way.getId(), edge);
+            DataEdge edge_data = new DataEdge(weight, speed, way.getId());
+            edge.setObject(edge_data);
             builder.addEdge(edge);
         }
         return graph = builder.getGraph();
@@ -960,7 +939,6 @@ public class DOM_data_storage {
                 }
             }
         }
-        //if(found== null) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
         return found;
     }
 
@@ -970,9 +948,9 @@ public class DOM_data_storage {
         DataEdge data_edge = (DataEdge) data;
         double meters =  data_edge.getWeigth();
         double speed = data_edge.getMaxspeed();
-        double time =  1000* speed;
-        double v = time/3600;
-        double time_result = (meters/v)/60;
+        double time =  1000.0* speed;
+        double v = time/3600.0;
+        double time_result = (meters/v)/60.0;
         return time_result;
     }
     public Routes getRoutes(Long from, Long to, String weighting) {
@@ -1030,13 +1008,6 @@ public class DOM_data_storage {
             }
         }
 
-        for(Relation r :relations) {
-                if((r.getId() == from ||  r.getId() == to ) && (check_childId_s != 1 || check_childId_e !=1)) {
-                valid_start = 0;
-                check_childId_s = 1;
-                check_childId_e=1;
-                break;}}
-
         if(check_childId_e == 0 || check_childId_s == 0) throw new java.util.NoSuchElementException("Not Found: ID does not exist");
         if(valid_end== 0 || valid_start == 0) throw new IllegalArgumentException("Bad Request: invalid Nodes!");
 
@@ -1050,9 +1021,9 @@ public class DOM_data_storage {
                 double meters =  nd.getWeigth();
                 double speed = nd.getMaxspeed();
                 if (weighting.equals("time")) {
-                    double time =  1000* speed;
-                    double v = time/3600;
-                    double time_result = (meters/v)/60;
+                    double time =  1000.0* speed;
+                    double v = time/3600.0;
+                    double time_result = (meters/v)/60.0;
                     return time_result;
                 }
                 return meters;
@@ -1061,8 +1032,8 @@ public class DOM_data_storage {
 
         DijkstraShortestPathFinder pf = new DijkstraShortestPathFinder(graph, start, weighter);
         pf.calculate();
-        Path pathto = pf.getPath(end);
-        if(pathto == null) throw new IllegalArgumentException("Bad Request: No Route found");
+        Path path_to = pf.getPath(end);
+        if(path_to == null) throw new IllegalArgumentException("Bad Request: No Route found");
         List<Node> path = pf.getPath(end);
 
         double totalDist = pf.getCost(end);
@@ -1081,13 +1052,12 @@ public class DOM_data_storage {
                 Object data = e.getObject();
                 if(e.getOtherNode(from_temp) == to_temp)
                 {
-                    DataEdge nd = (DataEdge) data;
-                    if(weighting.equals("time"))length += nd.getWeigth();
+                    DataEdge edge_data = (DataEdge) data;
+                    if(weighting.equals("time"))length += edge_data.getWeigth();
                     if(!weighting.equals("time"))time +=calculateTime(e);
-                    if(!edges_dest.containsKey(nd.getId()))
-                        edges_dest.put(nd.getId(), totalDist);
-                    //System.out.println("Edge from " +fro.getObject() + " to " + t.getObject() + ": " + nd.getId()+ " , "+nd.getWeigth());
-                    RoadData road = getRoadById(nd.getId(),1);
+                    if(!edges_dest.containsKey(edge_data.getId()))
+                        edges_dest.put(edge_data.getId(), totalDist);
+                    RoadData road = getRoadById(edge_data.getId(),1);
                     if(!edges_doubles.contains(road.getId()))
                     {
                         id_roads.add(road);
@@ -1096,6 +1066,7 @@ public class DOM_data_storage {
                 }
             }
         }
+
 
         if(weighting.equals("time")) {
             time = totalDist;

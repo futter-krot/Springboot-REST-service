@@ -11,5 +11,4 @@ public class Routes {
     Double length;
     Double time;
     List<RoadData> roads;
-//    List<Long> routes;
 }

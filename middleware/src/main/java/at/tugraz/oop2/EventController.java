@@ -840,8 +840,8 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
             .setWeighting(weighting)
             .build();
 
-    grcp_usage = grpcClient.getRoutes(request);
-        //ObjectMapper mapper = new ObjectMapper();
+        grcp_usage = grpcClient.getRoutes(request);
+
         for (Road r : grcp_usage.getRoadsList()) {
             if (r != null) {
                 GeoJsonReader geom_reader = new GeoJsonReader();
@@ -850,8 +850,7 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
                 String geoJson = geom_writer.write(grpc_geom);
 
                 ObjectMapper mapper = new ObjectMapper();
-                TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {
-                };
+                TypeReference<Map<String, Object>> ref_geom = new TypeReference<Map<String, Object>>() {};
                 Map<String, Object> geom_map = mapper.readValue(geoJson, ref_geom);
                 RoadClass road = new RoadClass(r.getName(),
                         r.getId(),

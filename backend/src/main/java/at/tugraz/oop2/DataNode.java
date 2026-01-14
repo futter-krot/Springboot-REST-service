@@ -9,5 +9,4 @@ import lombok.Value;
 public class DataNode {
       Long id;
       long roadId;
-      //boolean isOneway;
 }

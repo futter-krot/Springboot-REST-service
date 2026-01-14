@@ -120,7 +120,7 @@ public class TilesRenderer {
                     }
                 }
             }
-            else if (layerIsWater(layer))
+            else if (layerIsLanduse(layer) || layerIsWater(layer))
             {
 
                 g2d.setColor(colorByType(layer));

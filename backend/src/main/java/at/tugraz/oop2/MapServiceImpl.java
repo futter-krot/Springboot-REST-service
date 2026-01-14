@@ -660,6 +660,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
 
             List<Road> protoResults = new ArrayList<>();
             for (RoadData r : route.getRoads()) {
+                if(r != null) {
                 Road.Builder temp = Road.newBuilder()
                         .setId(r.getId())
                         .setName(r.getName() != null ? r.getName() : "")
@@ -675,12 +676,13 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                 }
                 protoResults.add(temp.build());
             }
-
-            responseObserver.onNext(GetRoutesResponse.newBuilder()
+        }
+            GetRoutesResponse response= GetRoutesResponse.newBuilder()
                     .setLength(route.getLength())
                     .setTime(route.getTime())
                     .addAllRoads(protoResults)
-                    .build());
+                    .build();
+            responseObserver.onNext(response);
 
             responseObserver.onCompleted();
 

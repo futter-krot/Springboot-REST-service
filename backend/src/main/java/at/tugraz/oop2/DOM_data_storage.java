@@ -869,8 +869,6 @@ public class DOM_data_storage {
         Map<Long, Integer> counter = new HashMap<>();
         Set<Long> n = new HashSet<>();
         BasicGraphBuilder builder = new BasicGraphBuilder();
-
-
         Map<Long, Node> nodeMap = new HashMap<>();
         Map<Long, Edge> edgemap  = new HashMap<>();
 
@@ -910,7 +908,6 @@ public class DOM_data_storage {
             double weight;
 
             try {
-
                 Coordinate cor1 = nodeCoordinates.get(start);
                 Coordinate cor2 = nodeCoordinates.get(next);
                 if (cor1 == null || cor2 == null) continue;
@@ -1032,14 +1029,7 @@ public class DOM_data_storage {
                 }
             }
         }
-//for(cls_node node : nodes) {
-//    if((node.getId() == from ||  node.getId() == to )&&!node.getTags().containsKey("highway") && check_childId_s != 1 && check_childId_e !=1) {
-//        valid_start = 0;
-//        check_childId_s = 1;
-//        check_childId_e=1;
-//        System.out.println("nnn");
-//        break;}
-//    }
+
 for(Relation r :relations)
         {
             if((r.getId() == from ||  r.getId() == to ) && (check_childId_s != 1 || check_childId_e !=1)) {

@@ -792,7 +792,6 @@ public class EventController {
                         setBrY(bry).
                         build();
                 request = GetLandusesRequest.newBuilder().setBbox(boundingBox).build();
-
             grcp_usage = grpcClient.getLanduses(request);
             for (Landuse r : grcp_usage.getLandusesList()) {
                 if (r != null) {
@@ -831,21 +830,22 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
         if(from == null || to == null || from < 0 || to < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid endpoints");
         }
-
-        GetRoutesRequest request;
-        List <RoadClass> roads = new ArrayList<>();
-        GetRoutesResponse grcp_usage = null;
+    GetRoutesRequest request = null;
+    List <RoadClass> roads = new ArrayList<>();
+    GetRoutesResponse grcp_usage = null;
     try {
+
         request = GetRoutesRequest.newBuilder().setFrom(from)
-                .setTo(to)
-                .setWeighting(weighting)
-                .build();
+            .setTo(to)
+            .setWeighting(weighting)
+            .build();
 
+    grcp_usage = grpcClient.getRoutes(request);
 
-         grcp_usage = grpcClient.getRoutes(request);
         //ObjectMapper mapper = new ObjectMapper();
         for (Road r : grcp_usage.getRoadsList()) {
-            if (r != null) {
+            if (r != null ) {
+                try{
                 GeoJsonReader geom_reader = new GeoJsonReader();
                 Geometry grpc_geom = geom_reader.read(r.getGeojson());
                 GeoJsonWriter geom_writer = new GeoJsonWriter();
@@ -860,7 +860,11 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
                         r.getTagsMap(),
                         r.getType(),
                         r.getChildIdsList());
-                roads.add(road);
+                roads.add(road);}
+                catch (Exception ex) {
+                    throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
+                }
+
             } else {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid !");
             }
@@ -875,10 +879,7 @@ public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "fro
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
         }
         throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
-    } catch (Exception ex) {
-        throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
     }
-
     Map<String, Object> response = new LinkedHashMap<>();
     response.put("length", grcp_usage.getLength());
     response.put("time", grcp_usage.getTime());

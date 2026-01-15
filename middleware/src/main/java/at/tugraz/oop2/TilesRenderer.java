@@ -20,9 +20,9 @@ public class TilesRenderer {
 
     private final MapServiceGrpc.MapServiceBlockingStub grpcClient;
 
-    public TilesRenderer(MapServiceGrpc.MapServiceBlockingStub grpcClient)
+    public TilesRenderer(MapServiceGrpc.MapServiceBlockingStub grpcClient_)
     {
-        this.grpcClient = grpcClient;
+        grpcClient = grpcClient_;
     }
 
     public ResponseEntity<byte[]> draw(int x, int y, int z, List<String> safe_layers){
@@ -44,17 +44,17 @@ public class TilesRenderer {
         g2d.setColor(Color.WHITE);
 
 
-        double lon_left_origin   = get_lon_slippy(x, z);
-        double lon_right_origin  = get_lon_slippy(x + 1, z);
-        double lat_top_origin    = get_lat_slippy(y, z);
+        double lon_left_origin = get_lon_slippy(x, z);
+        double lon_right_origin = get_lon_slippy(x + 1, z);
+        double lat_top_origin = get_lat_slippy(y, z);
         double lat_bottom_origin = get_lat_slippy(y + 1, z);
 
         double lon_span = lon_right_origin - lon_left_origin;
         double lat_span = lat_top_origin - lat_bottom_origin;
 
-        double lon_left   = lon_left_origin - (lon_span * 0.10);
-        double lon_right  = lon_right_origin + (lon_span * 0.10);
-        double lat_top    = lat_top_origin + (lat_span * 0.10);
+        double lon_left = lon_left_origin - (lon_span * 0.10);
+        double lon_right = lon_right_origin + (lon_span * 0.10);
+        double lat_top = lat_top_origin + (lat_span * 0.10);
         double lat_bottom = lat_bottom_origin - (lat_span * 0.10);
 
         g2d.fillRect(0, 0, 512, 512);
@@ -129,11 +129,14 @@ public class TilesRenderer {
 
                 GetLanduseGeometriesResponse resp = grpcClient.getLanduseGeometries(req);
 
-
                 GeoJsonReader reader = new GeoJsonReader();
-                for (LanduseGeometry lu : resp.getLandusesList()) {
+                for (LanduseGeometry lu : resp.getLandusesList())
+                {
                     drawn_ids.add(lu.getId());
-                    if (lu.getGeojson() == null || lu.getGeojson().isEmpty()) continue;
+                    if (lu.getGeojson() == null || lu.getGeojson().isEmpty())
+                    {
+                        continue;
+                    }
 
                     try {
                         Geometry geom = reader.read(lu.getGeojson());
@@ -243,7 +246,8 @@ public class TilesRenderer {
             path.moveTo(lonToXPixelPosition(coordinates[0].x, lon_left, lon_rigth),
                     latToYPixelPosition(coordinates[0].y, lat_top, lat_bottom));
 
-            for (int coordinate_counter = 1; coordinate_counter < coordinates.length; coordinate_counter++) {
+            for (int coordinate_counter = 1; coordinate_counter < coordinates.length; coordinate_counter++)
+            {
                 path.lineTo(lonToXPixelPosition(coordinates[coordinate_counter].x,
                         lon_left, lon_rigth), latToYPixelPosition(coordinates[coordinate_counter].y,
                         lat_top, lat_bottom));

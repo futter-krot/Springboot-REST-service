@@ -1200,15 +1200,28 @@ public class DOM_data_storage {
 
     private String extractLanduseType(Map<String, String> tags)
     {
-        if (tags == null) return null;
+        if (tags == null)
+        {
+            return null;
+        }
 
         String lu = tags.get("landuse");
-        if (lu != null && !lu.isBlank()) return lu;
+
+        if (lu != null && !lu.isBlank())
+        {
+            return lu;
+        };
 
         String natural = tags.get("natural");
-        if ("water".equals(natural)) return "water";
+        if ("water".equals(natural))
+        {
+            return "water";
+        };
 
-        if (tags.containsKey("water")) return "water";
+        if (tags.containsKey("water"))
+        {
+            return "water";
+        };
 
         return null;
     }

@@ -120,25 +120,25 @@ public class TilesRenderer {
                         .setBrX(lon_right).setBrY(lat_bottom)
                         .build();
 
-                GetLandusesRequest landuse_request = GetLandusesRequest.newBuilder()
+                GetLanduseGeometriesRequest req = GetLanduseGeometriesRequest.newBuilder()
                         .setBbox(bbox)
+                        .setLanduseType(layerIsWater(layer) ? "water" : layer)
+                        .setSkip(0)
+                        .setTake(5000)
                         .build();
 
-                GetLandusesResponse resp = grpcClient.getLanduses(landuse_request);
+                GetLanduseGeometriesResponse resp = grpcClient.getLanduseGeometries(req);
+
 
                 GeoJsonReader reader = new GeoJsonReader();
-                for (Landuse lu : resp.getLandusesList())
-                {
+                for (LanduseGeometry lu : resp.getLandusesList()) {
                     drawn_ids.add(lu.getId());
-                    if (lu.getGeojson() == null || lu.getGeojson().isEmpty())
-                    {
-                        continue;
-                    }
+                    if (lu.getGeojson() == null || lu.getGeojson().isEmpty()) continue;
 
                     try {
                         Geometry geom = reader.read(lu.getGeojson());
-                         drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true);
-                    } catch (org.locationtech.jts.io.ParseException ignored) { }
+                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true);
+                    } catch (org.locationtech.jts.io.ParseException ignored) {}
                 }
             }
             else{

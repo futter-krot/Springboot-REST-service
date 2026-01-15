@@ -694,6 +694,111 @@ public class DOM_data_storage {
         return candidates;
     }
 
+    public List<LanduseData> getLanduseGeom(String landuseType,
+                                            Double bboxtlx, Double bboxtly,
+                                            Double bboxbrx, Double bboxbry)
+    {
+        boolean has_bbox = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
+
+        if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
+        {
+            throw new IllegalArgumentException("Bad Request: Missing/invalid BBOX parameters");
+        }
+
+        Geometry local_bbox = null;
+        if (has_bbox) {
+            local_bbox = bboxToLocalPolygon(bboxtlx, bboxtly, bboxbrx, bboxbry);
+            if (local_bbox == null) {
+                throw new IllegalArgumentException("Bad Request: Invalid bbox");
+            }
+        }
+
+        boolean filterByType = (landuseType != null && !landuseType.isBlank());
+
+        List<LanduseData> result = new ArrayList<>();
+
+
+        for (Relation relation : relations) {
+            if (relation == null)
+            {
+                continue;
+            };
+
+            Map<String, String> tags = relation.getTags();
+            String type = extractLanduseType(tags);
+            if (type == null)
+            {
+                continue;
+            };
+
+            if (filterByType && !type.equals(landuseType))
+            {
+                continue;
+            };
+
+            Geometry geom = relation.getGeometry();
+            if (geom == null || geom.isEmpty())
+            {
+                continue;
+            };
+
+            Geometry localGeom = toLocal(geom);
+            if (localGeom == null)
+            {
+                continue;
+            };
+
+            if (has_bbox && !localGeom.intersects(local_bbox))
+            {
+                continue;
+            };
+            result.add(new LanduseData(relation.getId(), type, null, null, null, geom, tags));
+        }
+
+        for (Way way : ways)
+        {
+            if (way == null)
+            {
+                continue;
+            };
+
+            Map<String, String> tags = way.getTags();
+            String type = extractLanduseType(tags);
+            if (type == null)
+            {
+                continue;
+            };
+
+            if (filterByType && !type.equals(landuseType))
+            {
+                continue;
+            };
+
+            Geometry geom = way.getJTS();
+            if (geom == null || geom.isEmpty())
+            {
+                continue;
+            };
+
+            Geometry localGeom = toLocal(geom);
+            if (localGeom == null)
+            {
+                continue;
+            };
+
+            if (has_bbox && !localGeom.intersects(local_bbox))
+            {
+                continue;
+            }
+
+            result.add(new LanduseData(way.getId(), type, null, null, null, geom, tags));
+        }
+
+        result.sort(Comparator.comparingLong(LanduseData::getId));
+        return result;
+    }
+
+
     public List<LanduseData> getLanduses(Double bboxtlx, Double bboxtly, Double bboxbrx, Double bboxbry) {
         boolean has_bbox = (bboxtlx != null || bboxtly != null || bboxbrx != null || bboxbry != null);
         if (has_bbox && !valid_bbox(bboxtlx, bboxtly, bboxbrx, bboxbry))
@@ -772,7 +877,7 @@ public class DOM_data_storage {
                         }
                     }
                     if(found == 0) {
-                        landuse = new LanduseData(type, area, share, totalArea);
+                        landuse = new LanduseData(type, area, share, totalArea, null);
                         usage.add(landuse);
                     }
                 }
@@ -809,7 +914,7 @@ public class DOM_data_storage {
                             }
                         }
                         if(found == 0) {
-                            landuse = new LanduseData(type, area, share, totalArea);
+                            landuse = new LanduseData(type, area, share, totalArea, null);
                             usage.add(landuse);
                         }
                     }
@@ -820,7 +925,7 @@ public class DOM_data_storage {
             Comparator<LanduseData> comparator = Comparator.comparingDouble(LanduseData::getShare);
             usage.sort(comparator);}
         else {
-            usage.add( new LanduseData(null, null, null, totalArea));}
+            usage.add( new LanduseData(null, null, null, totalArea, null));}
         return usage;
     }
 
@@ -953,6 +1058,24 @@ public class DOM_data_storage {
         double time_result = (meters/v)/60.0;
         return time_result;
     }
+
+    private String extractLanduseType(Map<String, String> tags)
+    {
+        if (tags == null) return null;
+
+        String lu = tags.get("landuse");
+        if (lu != null && !lu.isBlank()) return lu;
+
+        String natural = tags.get("natural");
+        if ("water".equals(natural)) return "water";
+
+        if (tags.containsKey("water")) return "water";
+
+        return null;
+    }
+
+
+
     public Routes getRoutes(Long from, Long to, String weighting) {
 
         Graph graph_test = graph;

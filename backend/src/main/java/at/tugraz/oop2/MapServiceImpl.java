@@ -41,12 +41,10 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                     .setId(located_amenity.getId())
                     .setName(name)
                     .setType(located_amenity.getAmenityType())
-                    .setGeojson(geojson) // need only the Geometry getter for this!
+                    .setGeojson(geojson)
                     .putAllTags(located_amenity.getTags())
                     .build();
 
-
-            //System.out.println("Received request for ID: " + request.getId());
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (java.util.NoSuchElementException e) {
@@ -637,7 +635,6 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                             .setType(u.getType())
                             .setArea(u.getArea())
                             .setShare(u.getShare())
-                            //.setGeojson(GeoJsonConverter.geometryToString(u.getGeometry()))
                             .build();
                     protoResults.add(temp);
                 }
@@ -659,6 +656,53 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
             responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
         }
     }
+
+    @Override
+    public void getLanduseGeometries(GetLanduseGeometriesRequest request,
+                               StreamObserver<GetLanduseGeometriesResponse> responseObserver) {
+        try {
+            if (!request.hasBbox()) {
+                responseObserver.onError(Status.INVALID_ARGUMENT
+                        .withDescription("Bbox is required")
+                        .asRuntimeException());
+                return;
+            }
+
+            BoundingBox b = request.getBbox();
+            String type = request.getLanduseType();
+            if (type != null && type.isBlank()) type = null;
+
+            List<LanduseData> features = dom_data_storage.getLanduseGeom(
+                    type,
+                    b.getTlX(), b.getTlY(),
+                    b.getBrX(), b.getBrY()
+            );
+
+            List<LanduseGeometry> out = new ArrayList<>();
+            for (LanduseData f : features) {
+                if (f.getGeom() == null || f.getGeom().isEmpty()) continue;
+
+                out.add(LanduseGeometry.newBuilder()
+                        .setId(f.getId())
+                        .setType(f.getType())
+                        .setGeojson(GeoJsonConverter.geometryToString(f.getGeom()))
+                        .putAllTags(f.getTags())
+                        .build());
+            }
+
+            responseObserver.onNext(GetLanduseGeometriesResponse.newBuilder()
+                    .addAllLanduses(out)
+                    .setTotalResults(out.size())
+                    .build());
+            responseObserver.onCompleted();
+
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
 
     @Override
     public void getRoutes(GetRoutesRequest request, StreamObserver<GetRoutesResponse> responseObserver) {

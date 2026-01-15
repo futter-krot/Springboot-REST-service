@@ -622,8 +622,6 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     @Override
     public void getLanduses(GetLandusesRequest request, StreamObserver<GetLandusesResponse> responseObserver) {
 
-        //System.out.println("GRPC reached!");
-
         try {
             if (!request.hasBbox()) {
             responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Bbox is required").asRuntimeException());
@@ -639,6 +637,7 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                             .setType(u.getType())
                             .setArea(u.getArea())
                             .setShare(u.getShare())
+                            //.setGeojson(GeoJsonConverter.geometryToString(u.getGeometry()))
                             .build();
                     protoResults.add(temp);
                 }

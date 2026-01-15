@@ -13,7 +13,6 @@ public class LanduseData {
     Double area;
     Double share;
     Double totalArea;
-    // boolean isWater();        // für "key water" / natural=water ?????
 }
 
 

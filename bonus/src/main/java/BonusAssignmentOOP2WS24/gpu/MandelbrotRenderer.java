@@ -20,6 +20,12 @@ public class MandelbrotRenderer extends RenderWindow {
         //  Call the parent class init function
         //  Retrieve the location of the 'power' 'colormode' and 'maxIterations' uniforms from the shader.
         //  Use glGetUniformLocation with the appropriate program and uniform names.
+        super.init(options);
+        System.out.println("Color mode being sent: " + options.getMode().ordinal());
+        uniformPower = glGetUniformLocation(shaderProgram.getProgram(), "power");
+        uniformMaxIterations = glGetUniformLocation(shaderProgram.getProgram(), "maxIterations");
+        colorMode = glGetUniformLocation(shaderProgram.getProgram(), "colorMode");
+
     }
 
     @Override
@@ -32,5 +38,8 @@ public class MandelbrotRenderer extends RenderWindow {
         // TODO:
         //  Pass the class field values from the options to the shader using glUniform.
         //  Call glUniform1f for floating point values and glUniform1i for integer values.
+        glUniform1f(uniformPower, (float) options.getPower());
+        glUniform1i(uniformMaxIterations, options.getIterations());
+        glUniform1i(colorMode, options.getMode().ordinal());
     }
 }

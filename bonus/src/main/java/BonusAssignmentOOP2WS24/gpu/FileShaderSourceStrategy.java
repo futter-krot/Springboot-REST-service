@@ -14,12 +14,12 @@ public class FileShaderSourceStrategy implements ShaderSourceStrategy {
     @Override
     public String getVertexShaderSource() throws IOException {
         // TODO use loadFile from ShaderProgram
-        return "TODO";
+        return ShaderProgram.loadFile(vertexPath);
     }
 
     @Override
     public String getFragmentShaderSource() throws IOException {
         // TODO use loadFile from ShaderProgram
-        return "TODO";
+        return ShaderProgram.loadFile(fragmentPath);
     }
 }

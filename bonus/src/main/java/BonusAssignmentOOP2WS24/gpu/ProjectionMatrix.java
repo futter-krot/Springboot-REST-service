@@ -17,6 +17,28 @@ public class ProjectionMatrix implements AutoCloseable {
         //  3. Third column: 0, 0, 1, 0
         //  4. Fourth column: centerX, centerY, 0, 1
         //  Remember to flip the buffer after writing
+
+        buffer.put(scaleX);
+        buffer.put(0f);
+        buffer.put(0f);
+        buffer.put(0f);
+
+        buffer.put(0f);
+        buffer.put(scaleY);
+        buffer.put(0f);
+        buffer.put(0f);
+
+        buffer.put(0f);
+        buffer.put(0f);
+        buffer.put(1f);
+        buffer.put(0f);
+
+        buffer.put((float) centerX);
+        buffer.put((float) centerY);
+        buffer.put(0f);
+        buffer.put(1f);
+
+        buffer.flip();
     }
 
     public void upload(int uniformLocation) {
@@ -28,5 +50,6 @@ public class ProjectionMatrix implements AutoCloseable {
     public void close() {
         // TODO: Release allocated native memory
         //  Free the buffer's native memory resources
+        MemoryUtil.memFree(buffer);
     }
 }

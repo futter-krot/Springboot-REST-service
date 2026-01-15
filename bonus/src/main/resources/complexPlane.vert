@@ -11,5 +11,6 @@ void main() {
     // the provided 'projection' matrix and 'position' attribute. Remember to
     // create a vec4 for 'position', adding 0 for the z-coordinate and 1 for w,
     // so it represents a point in 3D space.
-    gl_Position = vec4(0, 0, 0, 1); // TODO: Change me
+    gl_Position = projection * vec4(position, 0.0, 1.0);
+    c = position;
 }

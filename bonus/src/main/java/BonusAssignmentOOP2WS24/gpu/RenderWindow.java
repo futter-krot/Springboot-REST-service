@@ -104,6 +104,15 @@ public abstract class RenderWindow implements AutoCloseable {
         //  5) Close and clean up the shader program (shaderProgram)
         //  6) Destroy the GLFW window (glfwDestroyWindow)
         //  7) Terminate GLFW to clean up resources and end the context (glfTerminate)
+        if (window == NULL) {
+            return;
+        }
+        MemoryUtil.memFree(pixelBuffer);
+        glDeleteVertexArrays(vertexArrayObject);
+        glDeleteBuffers(vertexBufferObject);
+        shaderProgram.close();
+        glfwDestroyWindow(window);
+        glfwTerminate();
     }
 
     private void setWindowProperties(FractalRenderOptions options) {
@@ -126,6 +135,12 @@ public abstract class RenderWindow implements AutoCloseable {
         //  to the shader program where it can be used to transform vertex positions.
 
         // TODO: calculate scaleX and scaleY factors here ...
+        double scaleX = Math.pow(2, options.getZoom() - 1);
+        double scaleY = (double) options.getWidth() / options.getHeight() * scaleX;
+        try (ProjectionMatrix projectionMatrix = new ProjectionMatrix((float) scaleX, (float) scaleY,
+                options.getCenterX(), options.getCenterY())) {
+            projectionMatrix.upload(uniformProjection);
+        }
     }
 
     private static int createComplexPlane(MemoryStack stack) {
@@ -137,9 +152,22 @@ public abstract class RenderWindow implements AutoCloseable {
         //  Use a FloatBuffer to store the six 2D vertices. Then, create a Vertex Buffer Object (VBO)
         //  with glGenBuffers, bind it with glBindBuffer, and pass the vertices data using glBufferData,
         //  using GL_ARRAY_BUFFER and GL_STATIC_DRAW for efficient static rendering.
+        float[] vertices = {
+                -2.0f, -2.0f,
+                2.0f, -2.0f,
+                2.0f, 2.0f,
 
+                -2.0f, -2.0f,
+                -2.0f, 2.0f,
+                2.0f, 2.0f
+        };
 
+        FloatBuffer verticesBuffer = stack.mallocFloat(vertices.length);
+        verticesBuffer.put(vertices);
+        verticesBuffer.flip();
         int vertexBuffer = glGenBuffers();
+        glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
+        glBufferData(GL_ARRAY_BUFFER, verticesBuffer, GL_STATIC_DRAW);
 
         return vertexBuffer; // TODO: Change me (vertexBuffer)
     }

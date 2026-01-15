@@ -102,7 +102,7 @@ public class TilesRenderer {
                     try
                     {
                         Geometry geom = reader.read(single_road.getGeojson());
-                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, false);
+                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true);
                     }
                     catch (org.locationtech.jts.io.ParseException e)
                     {

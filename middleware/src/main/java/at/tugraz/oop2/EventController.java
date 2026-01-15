@@ -768,6 +768,8 @@ public class EventController {
         TilesRenderer tr = new TilesRenderer(grpcClient);
         return tr.draw(x,y,z, safe_layers);
     }
+
+
     @GetMapping("/usage")
     public  ResponseEntity <Map<String, Object>> getLanduse(@RequestParam(name = "bbox.tl.x", required = false) Double tlx,
                                                           @RequestParam(name = "bbox.tl.y", required = false) Double tly,

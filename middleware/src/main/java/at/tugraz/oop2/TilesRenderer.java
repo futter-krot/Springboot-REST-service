@@ -18,11 +18,11 @@ import java.util.Map;
 
 public class TilesRenderer {
 
-    private final MapServiceGrpc.MapServiceBlockingStub grpc;
+    private final MapServiceGrpc.MapServiceBlockingStub grpcClient;
 
-    public TilesRenderer(MapServiceGrpc.MapServiceBlockingStub grpc_)
+    public TilesRenderer(MapServiceGrpc.MapServiceBlockingStub grpcClient_)
     {
-        grpc = grpc_;
+        grpcClient = grpcClient_;
     }
 
     public ResponseEntity<byte[]> draw(int x, int y, int z, List<String> safe_layers){
@@ -88,7 +88,7 @@ public class TilesRenderer {
                         .setSkip(0)
                         .build();
 
-                GetRoadsResponse road_response = grpc.getRoads(road_request);
+                GetRoadsResponse road_response = grpcClient.getRoads(road_request);
 
                 GeoJsonReader reader = new GeoJsonReader();
                 for (Road single_road : road_response.getRoadsList())
@@ -127,8 +127,7 @@ public class TilesRenderer {
                         .setTake(5000)
                         .build();
 
-                GetLanduseGeometriesResponse resp = grpc.getLanduseGeometries(req);
-
+                GetLanduseGeometriesResponse resp = grpcClient.getLanduseGeometries(req);
 
                 GeoJsonReader reader = new GeoJsonReader();
                 for (LanduseGeometry lu : resp.getLandusesList())

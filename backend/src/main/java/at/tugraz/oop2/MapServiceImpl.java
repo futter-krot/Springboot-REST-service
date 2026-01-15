@@ -661,38 +661,45 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
     public void getLanduseGeometries(GetLanduseGeometriesRequest request,
                                StreamObserver<GetLanduseGeometriesResponse> responseObserver) {
         try {
-            if (!request.hasBbox()) {
+            if (!request.hasBbox())
+            {
                 responseObserver.onError(Status.INVALID_ARGUMENT
                         .withDescription("Bbox is required")
                         .asRuntimeException());
                 return;
             }
 
-            BoundingBox b = request.getBbox();
+            BoundingBox bbox = request.getBbox();
             String type = request.getLanduseType();
-            if (type != null && type.isBlank()) type = null;
+            if (type != null && type.isBlank())
+            {
+                type = null;
+            }
 
-            List<LanduseData> features = dom_data_storage.getLanduseGeom(
+            List<LanduseData> raw_landuse_data = dom_data_storage.getLanduseGeom(
                     type,
-                    b.getTlX(), b.getTlY(),
-                    b.getBrX(), b.getBrY()
+                    bbox.getTlX(), bbox.getTlY(),
+                    bbox.getBrX(), bbox.getBrY()
             );
 
-            List<LanduseGeometry> out = new ArrayList<>();
-            for (LanduseData f : features) {
-                if (f.getGeom() == null || f.getGeom().isEmpty()) continue;
+            List<LanduseGeometry> processed_landuse_data = new ArrayList<>();
+            for (LanduseData landuse_data : raw_landuse_data) {
+                if (landuse_data.getGeom() == null || landuse_data.getGeom().isEmpty())
+                {
+                    continue;
+                }
 
-                out.add(LanduseGeometry.newBuilder()
-                        .setId(f.getId())
-                        .setType(f.getType())
-                        .setGeojson(GeoJsonConverter.geometryToString(f.getGeom()))
-                        .putAllTags(f.getTags())
+                processed_landuse_data.add(LanduseGeometry.newBuilder()
+                        .setId(landuse_data.getId())
+                        .setType(landuse_data.getType())
+                        .setGeojson(GeoJsonConverter.geometryToString(landuse_data.getGeom()))
+                        .putAllTags(landuse_data.getTags())
                         .build());
             }
 
             responseObserver.onNext(GetLanduseGeometriesResponse.newBuilder()
-                    .addAllLanduses(out)
-                    .setTotalResults(out.size())
+                    .addAllLanduses(processed_landuse_data)
+                    .setTotalResults(processed_landuse_data.size())
                     .build());
             responseObserver.onCompleted();
 

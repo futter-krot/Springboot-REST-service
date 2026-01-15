@@ -1,5 +1,6 @@
 package at.tugraz.oop2;
 
+import com.google.protobuf.ByteString;
 import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
@@ -696,6 +697,42 @@ public class MapServiceImpl extends MapServiceGrpc.MapServiceImplBase {
                     .build());
             responseObserver.onCompleted();
 
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+        }
+    }
+
+    @Override
+    public void getHeatmap(HeatmapRequest request, StreamObserver<ImageResponse> responseObserver) {
+        try {
+            int grid = 5;
+            int maxScale = 5;
+            String filter = "";
+            if (request.hasGrid()) {
+                grid = request.getGrid();
+            }
+
+            if (request.hasMaxScaling()) {
+                maxScale = request.getMaxScaling();
+            }
+
+            if (request.hasFilter()) {
+                filter = request.getFilter();
+            }
+
+            byte[] png_byte = dom_data_storage.getHeatmap(request.getZ(), request.getX(), request.getY(),
+                    grid, filter, maxScale);
+
+            ImageResponse response = ImageResponse.newBuilder()
+                    .setImagePng(ByteString.copyFrom(png_byte))
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        } catch (java.util.NoSuchElementException e) {
+            responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
         } catch (IllegalArgumentException e) {
             responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {

@@ -822,9 +822,54 @@ public class EventController {
 
     }
 
+    @GetMapping(value = "/heatmap/{z}/{x}/{y}.png", produces = org.springframework.http.MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> getHeatmap(
+            @PathVariable int z,
+            @PathVariable int x,
+            @PathVariable int y,
+            @RequestParam(name = "grid", required = false) Integer grid,
+            @RequestParam(name = "filter", required = false) String filter,
+            @RequestParam(name = "maxScaling", required = false) Integer maxScale
+    ) {
+        int safeGrid = (grid == null) ? 5 : grid;
+        int safeMaxScale = (maxScale == null) ? 5 : maxScale;
+        String safeFilter = (filter == null) ? "" : filter;
 
-@GetMapping("/route")
-public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "from", required = false) Long from,
+        HeatmapRequest request = HeatmapRequest.newBuilder()
+                .setZ(z)
+                .setY(y)
+                .setX(x)
+                .setGrid(safeGrid)
+                .setFilter(safeFilter)
+                .setMaxScaling(safeMaxScale)
+                .build();
+
+        try {
+            ImageResponse response = grpcClient.getHeatmap(request);
+
+            byte[] imageBytes = response.getImagePng().toByteArray();
+
+            return ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.IMAGE_PNG)
+                    .body(imageBytes);
+
+        } catch (io.grpc.StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.INVALID_ARGUMENT) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getStatus().getDescription());
+            }
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getStatus().getDescription());
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Backend error: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error parsing data: " + ex.getMessage());
+        }
+    }
+
+
+
+    @GetMapping("/route")
+    public  ResponseEntity <Map<String, Object>> getRoutes(@RequestParam(name = "from", required = false) Long from,
                                                         @RequestParam(name = "to", required = false) Long to,
                                                         @RequestParam(name = "weighting", required = false, defaultValue = "length") String weighting) {
         if(from == null || to == null || from < 0 || to < 0) {

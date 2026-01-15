@@ -17,6 +17,7 @@ service MapService {
   rpc GetLanduses (GetLandusesRequest) returns (GetLandusesResponse);
   rpc GetLanduseGeometries (GetLanduseGeometriesRequest) returns (GetLanduseGeometriesResponse);
   rpc GetRoutes (GetRoutesRequest) returns (GetRoutesResponse);
+  rpc GetHeatmap (HeatmapRequest) returns (ImageResponse);
 
   // multiples (no streaming)
   rpc GetAmenities (GetAmenitiesRequest) returns (GetAmenitiesResponse);
@@ -211,6 +212,19 @@ message GetRoutesResponse {
   double length= 1;
   double time = 2;
   repeated Road roads = 3;
+}
+
+message HeatmapRequest {
+  int32 z = 1;
+  double x = 2;
+  double y = 3;
+  optional int32 grid = 4;
+  optional string filter = 5;
+  optional int32 maxScaling = 6;
+}
+
+message ImageResponse {
+  bytes image_png = 1;
 }
 
 

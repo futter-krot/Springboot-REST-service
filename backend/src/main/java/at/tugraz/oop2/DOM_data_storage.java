@@ -14,16 +14,25 @@ import org.geotools.graph.traverse.standard.DijkstraIterator;
 import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.*;
 
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.Polygon;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.MathTransform;
 
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 import java.util.*;
+import java.util.List;
 
 import org.geotools.geometry.jts.JTS;
 import org.opengis.referencing.operation.TransformException;
+
+import javax.imageio.ImageIO;
 
 
 public class DOM_data_storage {
@@ -394,6 +403,16 @@ public class DOM_data_storage {
         return true;
     }
 
+    private BoundingBox tileToBbox(int z, double x, double y) {
+        double n = Math.pow(2, z);
+        return BoundingBox.newBuilder()
+                .setTlX(x / n * 360.0 - 180.0)
+                .setTlY(Math.atan(Math.sinh(Math.PI * (1 - 2*y/n))) * 180/Math.PI)
+                .setBrX((x + 1) / n * 360.0 - 180.0)
+                .setBrY(Math.atan(Math.sinh(Math.PI * (1 - 2*(y+1)/n))) * 180/Math.PI)
+                .build();
+    }
+
     private Geometry toLocal(Geometry geometry)
     {
         if (geometry == null)
@@ -693,6 +712,126 @@ public class DOM_data_storage {
         candidates.sort(comparator);
         return candidates;
     }
+
+    public byte[] getHeatmap(int z, double x, double y, int grid, String filter, int maxScale) {
+        if (z < 0 || z > 19) {
+            throw new IllegalArgumentException("Bad Request: invalid z bounds");
+        }
+
+        if (x < 0 || y < 0 || x >= Math.pow(2, z) ||  y >= Math.pow(2, z)) {
+            throw new IllegalArgumentException("Bad Request: invalid x or y bounds");
+        }
+
+        if (grid <= 0 || maxScale <= 0) {
+            throw new IllegalArgumentException("Bad Request: invalid grid");
+        }
+        BoundingBox bbox = tileToBbox(z, x, y);
+//        System.out.println(bbox.toString());
+        Geometry pol = bboxToLocalPolygon(bbox.getTlX(), bbox.getTlY(), bbox.getBrX(), bbox.getBrY());
+        Envelope env = pol != null ? pol.getEnvelopeInternal() : null;
+        if (env == null) {
+            throw  new IllegalArgumentException("Bad Request: invalid pol envelope");
+        }
+
+        double nx = env.getMinY();
+        double ny = env.getMinX();
+        double mx = env.getMaxY();
+        double my = env.getMaxX();
+
+//        double exactTileWidth = (mx - nx) / grid;
+//        double exactTileHeight = (my - ny) / grid;
+
+        List<Tile> tiles = new ArrayList<>();
+        for (int i = 0; i < grid; i++) {
+            for (int j = 0; j < grid; j++) {
+                double tlx = nx + (mx - nx) * ((double) j / grid);
+                double brx = nx + (mx - nx) * ((double) (j + 1) / grid);
+
+                double tly = my - (my - ny) * ((double) i / grid);
+                double bry = my - (my - ny) * ((double) (i + 1) / grid);
+                tiles.add(new Tile(i, j, BoundingBox.newBuilder()
+                        .setTlX(tlx)
+                        .setBrX(brx)
+                        .setTlY(tly)
+                        .setBrY(bry)
+                        .build()));
+            }
+        }
+
+//        Tile first = tiles.get(0);
+//        Tile last = tiles.get(tiles.size() - 1);
+//        System.out.println("First Tile: " + first.bounds.getTlX() + ", " + first.bounds.getTlY());
+//        System.out.println("Last Tile: " + last.bounds.getTlX() + ", " + last.bounds.getTlY());
+
+        List<AmenityData> amenity_data = getAmenities(filter, bbox.getTlX(), bbox.getTlY(), bbox.getBrX(),
+                bbox.getBrY(), null, null, null);
+
+        List<Geometry> metricAmenities = new ArrayList<>();
+        try {
+            CoordinateReferenceSystem srcCRS = CRS.decode("EPSG:4326", true);
+            CoordinateReferenceSystem dstCRS = CRS.decode("EPSG:31256", true);
+            MathTransform transform = CRS.findMathTransform(srcCRS, dstCRS, true);
+
+            for (AmenityData am : amenity_data) {
+                Geometry g = am.getGeometry();
+                if (g != null) {
+                    try {
+                        Geometry metricGeometry = JTS.transform(g, transform);
+                        if (!metricGeometry.isValid()) {
+                            metricGeometry = metricGeometry.buffer(0);
+                        }
+                        metricAmenities.add(metricGeometry);
+                    } catch (Exception ignored) {}
+                }
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("CRS Init failed", e);
+        }
+
+//        System.out.println("amenity data size: " + amenity_data.size());
+
+        HeatmapService service = new HeatmapService(
+                Runtime.getRuntime().availableProcessors()
+        );
+
+        BufferedImage image = new BufferedImage(512, 512, BufferedImage.TYPE_INT_RGB);
+
+        try {
+            List<PaintedTile> paintedTiles = service.generate(tiles, metricAmenities, maxScale);
+
+            double pixelXInc = 512.0 / grid;
+            double pixelYInc = 512.0 / grid;
+
+            for (PaintedTile ptile: paintedTiles) {
+                Color c = ptile.color;
+                Tile tile = ptile.tile;
+
+                int x0 = (int) (tile.col * pixelXInc);
+                int y0 = (int) (tile.row * pixelYInc);
+                int x1 = (int) ((tile.col + 1) * pixelXInc);
+                int y1 = (int) ((tile.row + 1) * pixelYInc);
+
+                int rgb = c.getRGB();
+                for (int i = x0; i < x1; i++) {
+                    for (int j =  y0; j < y1; j++) {
+                        image.setRGB(i, j, rgb);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+        service.shutdown();
+
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            ImageIO.write(image, "png", output);
+            return output.toByteArray();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 
     public List<LanduseData> getLanduseGeom(String landuseType,
                                             Double bboxtlx, Double bboxtly,

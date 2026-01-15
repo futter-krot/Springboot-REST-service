@@ -36,7 +36,7 @@ public class TilesRenderer {
                 RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON,
                 RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY
         ));
-        // Ensure drawing stays within 512 x 512 tile
+
         g2d.setClip(0, 0, 512, 512);
 
         //Background
@@ -88,17 +88,7 @@ public class TilesRenderer {
                         .setSkip(0)
                         .build();
 
-                GetRoadsResponse road_response;
-                try {
-                    road_response = grpcClient.getRoads(road_request);
-                    //throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "getRoads survived!");
-                } catch (io.grpc.StatusRuntimeException e) {
-                    throw new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST,
-                            "getRoads failed: " + e.getStatus().getCode() + " / " + e.getStatus().getDescription(),
-                            e
-                    );
-                }
+                GetRoadsResponse road_response = grpcClient.getRoads(road_request);
 
                 GeoJsonReader reader = new GeoJsonReader();
                 for (Road single_road : road_response.getRoadsList())
@@ -147,7 +137,7 @@ public class TilesRenderer {
 
                     try {
                         Geometry geom = reader.read(lu.getGeojson());
-                         drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true); // FILL!
+                         drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true);
                     } catch (org.locationtech.jts.io.ParseException ignored) { }
                 }
             }
@@ -162,8 +152,7 @@ public class TilesRenderer {
         try {
             ImageIO.write(image, "png", out);
         } catch (java.io.IOException e) {
-            //TODO!!! I have to lookup, what error to throw here!
-            throw new RuntimeException("Error");
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to render PNG tile:" + e.getMessage());
         }
 
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(out.toByteArray());
@@ -182,21 +171,6 @@ public class TilesRenderer {
     private boolean layerIsWater(String layer) {
         return layer.equals("water");
     }
-
-    // I don't know if those two functions will be needed
-    private Double tile_x_formula(Double lamda, Double phi, Integer z){
-        Double x = 0.0;
-        x = Math.floor(((lamda + 180.0)/360.0) * Math.pow(2,z));
-        return x;
-    };
-
-    private int tile_y_formula(Double lamda, Double phi, Integer z){
-        int y = 0;
-        Double phi_rad = phi * (Math.PI/180);
-        Double sec_phi_rad = 1/Math.cos(phi_rad);
-        y = (int) Math.floor((1.0 - (Math.log(Math.tan(phi_rad) + 1.0/Math.cos(phi_rad)) / Math.PI)) / 2.0 * (1 << z));
-        return y;
-    };
 
     private Double get_lon_slippy(int x, int z)
     {

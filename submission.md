@@ -18,3 +18,8 @@ The Tilerender creates colored PNG-images of the landuses in Graz. Some of the o
 The heatmap outputs differ quite a bit. This is most likely due to poor geometries, since we didn't receive full points in A1. However, since the assignments are graded separately, this shouldn't be an issue.
 
 The bonus task is complete except for the Julia and Burning Ship renderers. 
+
+
+
+The usage is implemented but some output differ probably also because of poor geometries.
+Route is fully implemented and solved with the built-in Dijkstra implementation. The reason that we didn’t get full points are maybe that time or either length is sometimes slightly not within the bounds.

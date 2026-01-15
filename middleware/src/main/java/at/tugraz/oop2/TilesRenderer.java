@@ -44,18 +44,18 @@ public class TilesRenderer {
         g2d.setColor(Color.WHITE);
 
 
-        double lon_left   = get_lon_slippy(x, z);
-        double lon_right  = get_lon_slippy(x + 1, z);
-        double lat_top    = get_lat_slippy(y, z);
-        double lat_bottom = get_lat_slippy(y + 1, z);
+        double lon_left_origin   = get_lon_slippy(x, z);
+        double lon_right_origin  = get_lon_slippy(x + 1, z);
+        double lat_top_origin    = get_lat_slippy(y, z);
+        double lat_bottom_origin = get_lat_slippy(y + 1, z);
 
-        double lon_span = lon_right - lon_left;
-        double lat_span = lat_top - lat_bottom;
+        double lon_span = lon_right_origin - lon_left_origin;
+        double lat_span = lat_top_origin - lat_bottom_origin;
 
-        lon_left   -= lon_span * 0.10;
-        lon_right  += lon_span * 0.10;
-        lat_top    += lat_span * 0.10;
-        lat_bottom -= lat_span * 0.10;
+        double lon_left   = lon_left_origin - (lon_span * 0.10);
+        double lon_right  = lon_right_origin + (lon_span * 0.10);
+        double lat_top    = lat_top_origin + (lat_span * 0.10);
+        double lat_bottom = lat_bottom_origin - (lat_span * 0.10);
 
         g2d.fillRect(0, 0, 512, 512);
 
@@ -102,7 +102,7 @@ public class TilesRenderer {
                     try
                     {
                         Geometry geom = reader.read(single_road.getGeojson());
-                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true);
+                        drawShape(g2d, geom, lon_left_origin, lon_right_origin, lat_top_origin, lat_bottom_origin, true);
                     }
                     catch (org.locationtech.jts.io.ParseException e)
                     {
@@ -137,7 +137,7 @@ public class TilesRenderer {
 
                     try {
                         Geometry geom = reader.read(lu.getGeojson());
-                        drawShape(g2d, geom, lon_left, lon_right, lat_top, lat_bottom, true);
+                        drawShape(g2d, geom, lon_left_origin, lon_right_origin, lat_top_origin, lat_bottom_origin, true);
                     } catch (org.locationtech.jts.io.ParseException ignored) {}
                 }
             }
